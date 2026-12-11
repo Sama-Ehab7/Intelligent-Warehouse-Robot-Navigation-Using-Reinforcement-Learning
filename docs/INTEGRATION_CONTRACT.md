@@ -1,67 +1,69 @@
-
 # Intelligent Warehouse Robot Navigation
 ## Environment Integration Contract
 
-### 1. Environment Configuration
+This document records the environment features implemented so far and the interface RL agents should use.
 
-Grid Width: 12
-Grid Height: 12
+### 1. Shared Configuration
 
-Start Position: (0, 0)
-Goal Position: (11, 11)
+The default warehouse is configured in `environment.config`:
 
-Maximum Steps: 200
+| Setting | Value |
+|---|---:|
+| Grid width | 12 cells |
+| Grid height | 12 cells |
+| Start position | `(0, 0)` |
+| Goal position | `(11, 11)` |
+| Maximum episode steps | 200 |
+| Static obstacles | 27 |
+| Static shelves | 6 |
 
-Layout: Fixed
-Static Obstacles: 27
+Positions use `(x, y)` coordinates, with `x` as the column and `y` as the row. The grid array is indexed as `grid[y, x]`.
 
-### 2. Environment API
+`WarehouseEnv` and `WarehouseGrid` accept custom width, height, start, goal, and maximum-step values. The grid also accepts custom obstacle and shelf positions. The default obstacle and shelf layouts come from shared configuration.
 
-Initialize:
+### 2. Implemented Environment API
 
-    from environment.warehouse_env import WarehouseEnv
+```python
+from environment.warehouse_env import WarehouseEnv
 
-    env = WarehouseEnv()
+env = WarehouseEnv()
+state = env.reset()
+next_state, reward, done, info = env.step(action)
+```
 
-Reset:
+`reset()` starts a new episode and returns its initial `WarehouseState`. `step()` returns:
 
-    state = env.reset()
+- `next_state`: the resulting `WarehouseState`
+- `reward`: numeric reward for the transition
+- `done`: whether the episode has ended
+- `info`: step and transition details, including `step_count`, `current_position`, `attempted_position`, `robot_position`, `goal_position`, action name, whether the robot moved, and the termination reason (or `None`)
 
-Step:
+Stepping after an episode ends raises `RuntimeError`; call `reset()` first. Invalid action IDs raise `ValueError`.
 
-    next_state, reward, done, info = env.step(action)
+The implementation is split into modules for shared config, actions, state, grid, transitions, rewards, terminal conditions, and the environment (`environment/config.py`, `actions.py`, `state.py`, `grid.py`, `transition.py`, `reward.py`, `terminal_conditions.py`, and `warehouse_env.py`).
 
-The step method returns:
-- next_state: WarehouseState object
-- reward: Numeric reward
-- done: Boolean termination flag
-- info: Additional episode information
+### 3. Grid and State
 
-### 3. State Representation
+`WarehouseGrid` represents cells with these values:
 
-WarehouseState contains:
+| Cell | Value |
+|---|---:|
+| Empty | 0 |
+| Obstacle | 1 |
+| Start | 2 |
+| Goal | 3 |
+| Shelf | 4 |
 
-- robot_position: (x, y)
-- goal_position: (x, y)
-- grid: NumPy 2D array
+Obstacles and shelves are separate cell types, and both block movement. Grid construction validates dimensions, start and goal positions, obstacle/shelf bounds and overlaps, and verifies that a path exists between start and goal.
 
-State Key:
+`WarehouseState` contains `robot_position`, `goal_position`, and a 2D NumPy grid. Its `get_grid()` method returns a copy. `is_goal_reached()` checks whether the robot is at the goal.
 
-    state_key = state.to_key()
+The current `to_key()` returns `(robot_x, robot_y)`. This is suitable only while the layout and goal remain fixed and no other changing variables affect decisions. Include dynamic features (for example, battery level or moving obstacles) in the state key when those features are integrated.
 
-Current State Key format:
-
-    (robot_x, robot_y)
-
-Note:
-The current key assumes a fixed warehouse layout.
-It must be extended when dynamic environment features
-such as battery and moving obstacles are introduced.
-
-### 4. Action Space
+### 4. Shared Action IDs
 
 | Action | ID |
-|--------|----|
+|---|---:|
 | UP | 0 |
 | DOWN | 1 |
 | LEFT | 2 |
@@ -69,49 +71,41 @@ such as battery and moving obstacles are introduced.
 | WAIT | 4 |
 | RECHARGE | 5 |
 
-All agents must use the same action mapping.
+The IDs are defined by `environment.actions.Action` and mirrored in `environment.config.ACTION_MAPPING`. Agents should use these shared IDs and must not redefine them.
 
-### 5. Reward Function
+### 5. Implemented Rewards
 
 | Event | Reward |
-|-------|--------|
-| Goal reached | +100 |
-| Normal movement | -1 |
-| Obstacle collision | -10 |
-| Boundary collision | -10 |
+|---|---:|
+| Reach the goal | +100 |
+| Valid movement | -1 |
+| Collision with obstacle or shelf | -10 |
+| Collision with grid boundary | -10 |
 | WAIT | -2 |
 | RECHARGE | 0 |
 
-### 6. Transition Rules
+Reward constants are defined in `environment.config` and applied by `environment.reward.calculate_reward`.
 
-- Valid movement updates robot position.
-- Movement into obstacles is blocked.
-- Movement outside grid boundaries is blocked.
-- WAIT keeps the robot in place.
-- RECHARGE currently keeps the robot in place.
-- Battery recharge behavior will be implemented separately.
+### 6. Transition and Episode Rules
 
-### 7. Episode Termination
+- A valid directional move updates the robot position.
+- Moves outside the grid or into an obstacle/shelf are blocked; the robot stays in place.
+- `WAIT` and `RECHARGE` keep the robot in place.
+- Each action increments the episode step count.
+- An episode ends when the robot reaches the goal or the maximum step count is reached. Goal completion is checked before the step limit.
+- `TerminationReason` also defines `BATTERY_DEPLETED`, and the terminal-condition helper accepts a battery-depleted flag. Battery tracking and recharge behavior are not yet integrated into `WarehouseEnv`; `RECHARGE` currently only holds position and receives its configured reward.
 
-An episode terminates when:
+### 7. RL Agent Integration Requirements
 
-- Robot reaches the goal.
-- Maximum steps are reached.
-- Battery depletion is activated by future integration.
+Each RL agent should provide:
 
-### 8. Agent Interface Requirements
+```python
+choose_action(state)
+get_q_values(state)
+```
 
-Every RL agent must implement:
+Agents must consume the shared `WarehouseState` and action IDs. Keep the environment API and shared reward/action configuration consistent across agents. Extend state representations when new dynamic environment features are implemented.
 
-    choose_action(state)
-    get_q_values(state)
+### 8. Current Verification Coverage
 
-Agents must use the shared Action IDs and State representation.
-
-### 9. Compatibility Notes
-
-- Keep the environment API unchanged.
-- Do not redefine action IDs.
-- Do not duplicate reward constants.
-- Import shared configuration from environment.config.
-- Dynamic state features must be reflected in the agent state key.
+The repository includes tests for configuration, actions, grid construction, state, rewards, transitions, terminal conditions, and the `WarehouseEnv` API, including custom configuration and shared defaults.
