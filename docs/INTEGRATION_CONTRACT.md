@@ -58,7 +58,7 @@ Obstacles and shelves are separate cell types, and both block movement. Grid con
 
 `WarehouseState` contains `robot_position`, `goal_position`, and a 2D NumPy grid. Its `get_grid()` method returns a copy. `is_goal_reached()` checks whether the robot is at the goal.
 
-The current `to_key()` returns `(robot_x, robot_y)`. This is suitable only while the layout and goal remain fixed and no other changing variables affect decisions. Include dynamic features (for example, battery level or moving obstacles) in the state key when those features are integrated.
+**Update (Person 2):** `to_key()` now returns `(robot, goal, battery, moving obstacles, blockages)` (the original `(x, y)` key could not distinguish battery or obstacle differences). See `docs/DYNAMIC_ENVIRONMENT_CONTRACT.md`.
 
 ### 4. Shared Action IDs
 
@@ -93,7 +93,7 @@ Reward constants are defined in `environment.config` and applied by `environment
 - `WAIT` and `RECHARGE` keep the robot in place.
 - Each action increments the episode step count.
 - An episode ends when the robot reaches the goal or the maximum step count is reached. Goal completion is checked before the step limit.
-- `TerminationReason` also defines `BATTERY_DEPLETED`, and the terminal-condition helper accepts a battery-depleted flag. Battery tracking and recharge behavior are not yet integrated into `WarehouseEnv`; `RECHARGE` currently only holds position and receives its configured reward.
+- `TerminationReason` also defines `BATTERY_DEPLETED`, and the terminal-condition helper accepts a battery-depleted flag. **Update (Person 2):** battery, charging, moving obstacles, temporary blockages and the battery-depleted termination are now integrated; see `docs/DYNAMIC_ENVIRONMENT_CONTRACT.md` for rewards, step order and terminal priority.
 
 ### 7. RL Agent Integration Requirements
 

@@ -80,7 +80,8 @@ def test_recharge_action(env):
     next_state, reward, done, info = env.step(Action.RECHARGE)
 
     assert next_state.robot_position == (0, 0)
-    assert reward == 0
+    # Person 2: RECHARGE away from the charging station is invalid (-5).
+    assert reward == -5
 
 
 def test_goal_reached(env):

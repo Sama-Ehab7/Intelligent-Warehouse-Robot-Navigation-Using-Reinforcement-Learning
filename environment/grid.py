@@ -21,6 +21,12 @@ class WarehouseGrid:
     GOAL = 3
     SHELF = 4
 
+    # Dynamic cell ids (Person 2).
+    # Only used in the grid copy that is stored in the state.
+    CHARGING_STATION = 5
+    MOVING_OBSTACLE = 6
+    TEMP_BLOCKAGE = 7
+
     def __init__(
         self,
         width=GRID_WIDTH,
