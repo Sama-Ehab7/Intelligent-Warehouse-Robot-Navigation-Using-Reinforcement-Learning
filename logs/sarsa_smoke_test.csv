@@ -1,0 +1,6 @@
+episode,total_reward,steps,success,epsilon,battery_level,terminal_reason,difficulty
+1,-571.0,143,0,0.995,0,battery_depleted,medium
+2,-705.0,200,0,0.990025,4,max_steps_reached,medium
+3,-687.0,157,0,0.985074875,0,battery_depleted,medium
+4,-570.0,128,0,0.9801495006250001,0,battery_depleted,medium
+5,-702.0,200,0,0.9752487531218751,56,max_steps_reached,medium

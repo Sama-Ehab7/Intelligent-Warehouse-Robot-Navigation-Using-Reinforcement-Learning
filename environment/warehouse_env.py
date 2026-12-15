@@ -1,3 +1,4 @@
+
 from environment.config import (
     GRID_WIDTH,
     GRID_HEIGHT,
@@ -51,25 +52,8 @@ class WarehouseEnv:
     Person 2: battery, charging station, moving obstacles,
               temporary blockages and adaptive difficulty.
 
-    Order of one step():
-        1. Check that the episode is not finished and validate the action.
-        2. RECHARGE: recharge if the robot is on the station (it never moves).
-           Other actions: move the robot if the target cell is free.
-           Static cells, moving obstacles, temporary blockages and
-           other robots block the robot (it stays in place).
-        3. Consume battery.
-        4. Calculate the reward.
-        5. Move moving obstacles, then update temporary blockages.
-        6. Check terminal conditions (goal > battery depleted > max steps).
-        7. Add the battery-depleted penalty if that was the reason.
-        8. Return next_state, reward, done, info.
-
     enable_dynamics=False turns off moving obstacles and temporary
     blockages only (battery and charging stay active).
-
-    difficulty="easy" / "medium" / "hard" fixes the difficulty.
-    adaptive_difficulty=True changes it between episodes
-    according to the agent's performance.
     """
 
     def __init__(
@@ -119,7 +103,7 @@ class WarehouseEnv:
         if not self.grid.is_walkable(self.charging_station.position):
             raise ValueError("Charging station must be on a free cell.")
 
-        # Moving obstacles (None -> default paths from config)
+        # Moving obstacles
         self.custom_obstacle_paths = moving_obstacles
 
         if moving_obstacles is None:
@@ -129,7 +113,8 @@ class WarehouseEnv:
 
         self._set_moving_obstacles(paths)
 
-        # Temporary blockages: any free cell except start, goal and station
+        # Temporary blockages:
+        # X obstacles are restricted to the two outermost columns.
         eligible_cells = []
 
         for y in range(height):
@@ -137,8 +122,13 @@ class WarehouseEnv:
 
                 position = (x, y)
 
+                is_outer_side = (
+                    x == 0 or x == width - 1
+                )
+
                 if (
-                    self.grid.is_walkable(position)
+                    is_outer_side
+                    and self.grid.is_walkable(position)
                     and position != start
                     and position != goal
                     and position != self.charging_station.position
@@ -155,7 +145,7 @@ class WarehouseEnv:
 
         self.blockage_manager = blockage_manager
 
-        # Multi-agent preparation: cells used by the other robots
+        # Multi-agent preparation
         self.other_robot_positions = set()
 
         # Adaptive / fixed difficulty
@@ -193,7 +183,7 @@ class WarehouseEnv:
         self.episode_reward = 0.0
 
     # --------------------------------
-    # Dynamic setup helpers (Person 2)
+    # Dynamic setup helpers
     # --------------------------------
 
     def _set_moving_obstacles(self, paths):
@@ -226,7 +216,6 @@ class WarehouseEnv:
 
         settings = get_difficulty_settings(level)
 
-        # Number of moving obstacles
         if self.custom_obstacle_paths is None:
 
             all_paths = MOVING_OBSTACLE_PATHS + EXTRA_MOVING_OBSTACLE_PATHS
@@ -234,7 +223,6 @@ class WarehouseEnv:
 
             self._set_moving_obstacles(all_paths[:count])
 
-        # Random events and battery
         self.blockage_manager.probability = settings["blockage_probability"]
         self.blockage_manager.duration = settings["blockage_duration"]
         self.battery.max_battery = settings["max_battery"]
@@ -242,10 +230,7 @@ class WarehouseEnv:
         self.current_difficulty = level_from_name(level)
 
     def set_difficulty(self, level):
-        """
-        Fix the difficulty ("easy", "medium", "hard" or 0-2).
-        Call it between episodes, then call reset().
-        """
+        """Change difficulty between episodes."""
 
         if self.step_count > 0 and not self.done:
             raise RuntimeError(
@@ -255,12 +240,7 @@ class WarehouseEnv:
         self._apply_difficulty(level_from_name(level))
 
     def set_other_robot_positions(self, positions):
-        """
-        Multi-agent hook: tell the environment where the OTHER robots are.
-
-        They block this robot, the moving obstacles and new blockages.
-        Call it after reset() and every time the other robots move.
-        """
+        """Update the positions occupied by other robots."""
 
         positions = {tuple(position) for position in positions}
 
@@ -277,7 +257,7 @@ class WarehouseEnv:
         self.other_robot_positions = positions
 
     def _get_collision_type(self, position):
-        """Return what dynamic object blocks a cell (or None)."""
+        """Return what dynamic object blocks a cell."""
 
         if position in self.other_robot_positions:
             return "robot"
@@ -295,11 +275,7 @@ class WarehouseEnv:
     # --------------------------------
 
     def _get_state(self):
-        """
-        Create and return the current warehouse state.
-        """
 
-        # Copy of the static grid with the dynamic cells added
         grid = self.grid.get_grid()
 
         station_x, station_y = self.charging_station.position
@@ -325,14 +301,7 @@ class WarehouseEnv:
         )
 
     def reset(self):
-        """
-        Reset the environment and start a new episode.
 
-        Returns:
-            WarehouseState: Initial state.
-        """
-
-        # A new difficulty (if any) is applied only between episodes
         if self.difficulty_controller is not None:
             self._apply_difficulty(self.difficulty_controller.level)
 
@@ -350,20 +319,12 @@ class WarehouseEnv:
         return self._get_state()
 
     def step(self, action):
-        """
-        Execute one action in the environment.
 
-        Returns:
-            next_state, reward, done, info
-        """
-
-        # Prevent actions after episode termination
         if self.done:
             raise RuntimeError(
                 "Episode has ended. Call reset() before the next step."
             )
 
-        # Validate action
         try:
             action = Action(action)
         except (ValueError, TypeError):
@@ -372,7 +333,6 @@ class WarehouseEnv:
         current_position = self.robot_position
         collision = None
 
-        # Calculate attempted position
         dx, dy = get_action_delta(action)
 
         attempted_position = (
@@ -382,7 +342,6 @@ class WarehouseEnv:
 
         if action == Action.RECHARGE:
 
-            # RECHARGE never moves the robot
             if not self.charging_station.is_robot_at_station(current_position):
                 reward = INVALID_RECHARGE_PENALTY
 
@@ -398,14 +357,12 @@ class WarehouseEnv:
 
         else:
 
-            # Apply transition logic (walls, obstacles, shelves)
             next_position = calculate_next_position(
                 current_position,
                 action,
                 self.grid
             )
 
-            # Moving obstacles, blockages and other robots block the robot
             if next_position != current_position:
 
                 collision = self._get_collision_type(next_position)
@@ -413,13 +370,10 @@ class WarehouseEnv:
                 if collision is not None:
                     next_position = current_position
 
-            # Update robot position
             self.robot_position = next_position
 
-            # Update battery
             self.battery.consume(action.name)
 
-            # Calculate reward
             reward = calculate_reward(
                 current_position=current_position,
                 next_position=next_position,
@@ -439,8 +393,7 @@ class WarehouseEnv:
 
         self.step_count += 1
 
-        # The warehouse changes after the robot acted.
-        # Cells used by robots are protected.
+        # Update dynamic environment
         if self.enable_dynamics:
 
             static_cells = self.grid.obstacles | self.grid.shelves
@@ -471,7 +424,7 @@ class WarehouseEnv:
                 self.moving_obstacles.get_positions()
             )
 
-        # Check episode termination
+        # Check termination
         self.done, self.termination_reason = check_termination(
             robot_position=self.robot_position,
             goal_position=self.goal_position,
@@ -480,14 +433,11 @@ class WarehouseEnv:
             battery_depleted=self.battery.is_depleted
         )
 
-        # Battery depletion penalty
         if self.termination_reason == TerminationReason.BATTERY_DEPLETED:
             reward += BATTERY_DEPLETED_PENALTY
 
         self.episode_reward += reward
 
-        # Adaptive difficulty: record the finished episode
-        # (the new level is applied at the next reset)
         controller = self.difficulty_controller
 
         if self.done and controller is not None:
@@ -498,10 +448,8 @@ class WarehouseEnv:
 
             controller.record_episode(self.episode_reward, reached_goal)
 
-        # Generate next state
         next_state = self._get_state()
 
-        # Additional information
         info = {
             "step_count": self.step_count,
             "current_position": current_position,
@@ -515,8 +463,6 @@ class WarehouseEnv:
                 if self.termination_reason is not None
                 else None
             ),
-
-            # Person 2: dynamic information
             "collision": collision,
             "battery_level": self.battery.level,
             "moving_obstacles": sorted(self.moving_obstacles.get_positions()),
@@ -543,16 +489,10 @@ class WarehouseEnv:
         return next_state, reward, self.done, info
 
     def get_available_actions(self):
-        """
-        Return all available action IDs.
-        """
-
         return list(Action)
 
     def render(self):
         """
-        Print a text representation of the warehouse.
-
         R robot, r other robot, G goal, C charging station,
         M moving obstacle, X temporary blockage,
         S shelf, # obstacle, . free cell
