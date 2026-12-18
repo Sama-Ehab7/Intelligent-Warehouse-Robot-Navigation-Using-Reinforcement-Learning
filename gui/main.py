@@ -1,7 +1,8 @@
 
 import sys
+from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
@@ -24,6 +25,10 @@ from gui.components.status_panel import StatusPanel
 from gui.performance_panel import PerformancePanel
 from gui.agent_selector import AgentSelector
 
+from agents.q_learning import QLearningAgent
+from agents.sarsa import SARSAAgent
+from agents.expected_sarsa import ExpectedSARSAAgent
+
 
 class WarehouseApp(QMainWindow):
 
@@ -41,6 +46,13 @@ class WarehouseApp(QMainWindow):
         self.collisions = 0
         self.successful_episodes = 0
         self.completed_episodes = 0
+
+        # Autonomous agent execution
+        self.active_agent = None
+
+        self.agent_timer = QTimer(self)
+        self.agent_timer.setInterval(250)
+        self.agent_timer.timeout.connect(self.run_agent_step)
 
         self.setStyleSheet("""
             QMainWindow {
@@ -471,19 +483,82 @@ class WarehouseApp(QMainWindow):
 
     def handle_agent_change(self, selected_agent):
 
-        if selected_agent != "Manual Control":
+        if selected_agent == "Manual Control":
+            self.agent_timer.stop()
+            self.active_agent = None
+            return
 
-            QMessageBox.information(
+        agent_classes = {
+            "Q-Learning": QLearningAgent,
+            "SARSA": SARSAAgent,
+            "Expected SARSA": ExpectedSARSAAgent,
+        }
+
+        agent_class = agent_classes.get(selected_agent)
+
+        if agent_class is None:
+            return
+
+        model_path = self.agent_selector.get_model_path(
+            selected_agent
+        )
+
+        try:
+            self.agent_timer.stop()
+
+            self.active_agent = agent_class.load(
+                str(model_path)
+            )
+
+            self.agent_timer.start()
+
+        except Exception as error:
+
+            self.agent_timer.stop()
+            self.active_agent = None
+
+            QMessageBox.critical(
                 self,
-                "Agent Integration",
-                "The selected model is not connected to the "
-                "dashboard execution system yet.\n\n"
-                "Manual Control is currently active."
+                "Model Loading Error",
+                f"Could not load {selected_agent}:\n{error}"
             )
 
             self.agent_selector.selector.blockSignals(True)
             self.agent_selector.selector.setCurrentIndex(0)
             self.agent_selector.selector.blockSignals(False)
+
+    # --------------------------------
+    # Autonomous agent execution
+    # --------------------------------
+
+    def run_agent_step(self):
+
+        if self.active_agent is None:
+            self.agent_timer.stop()
+            return
+
+        if self.env.done:
+            self.agent_timer.stop()
+            return
+
+        try:
+            action = self.active_agent.choose_action(
+                self.state,
+                training=False
+            )
+
+            self.perform_action(action)
+
+        except Exception as error:
+
+            self.agent_timer.stop()
+            self.active_agent = None
+
+            QMessageBox.critical(
+                self,
+                "Agent Execution Error",
+                str(error)
+            )
 
     # --------------------------------
     # Robot actions
@@ -513,6 +588,8 @@ class WarehouseApp(QMainWindow):
         self.refresh_interface()
 
         if done:
+
+            self.agent_timer.stop()
 
             self.completed_episodes += 1
 
@@ -573,12 +650,26 @@ class WarehouseApp(QMainWindow):
 
     def reset_episode(self):
 
+        self.agent_timer.stop()
+
         self.state = self.env.reset()
 
         self.total_reward = 0.0
         self.collisions = 0
 
         self.refresh_interface()
+
+        if self.active_agent is not None:
+            self.agent_timer.start()
+
+    # --------------------------------
+    # Close application
+    # --------------------------------
+
+    def closeEvent(self, event):
+
+        self.agent_timer.stop()
+        event.accept()
 
 
 def main():

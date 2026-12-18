@@ -9,10 +9,9 @@ from PySide6.QtWidgets import (
 class AgentSelector(QFrame):
 
     AGENTS = {
-        "Q-Learning": "models/q_learning.pkl",
-        "SARSA": "models/sarsa.pkl",
-        "Expected SARSA": "models/expected_sarsa.pkl",
-        "Ensemble": "models/ensemble.pkl",
+        "Q-Learning": "models/q_learning_distance_reward.pkl",
+        "SARSA": "models/sarsa_distance_reward.pkl",
+        "Expected SARSA": "models/expected_sarsa_distance_reward.pkl",
     }
 
     def __init__(self, parent=None, on_change=None):
@@ -77,7 +76,6 @@ class AgentSelector(QFrame):
         self.selector.addItem("Manual Control")
 
         for name, relative_path in self.AGENTS.items():
-
             model_path = self.project_root / relative_path
 
             if model_path.is_file() and model_path.stat().st_size > 0:
@@ -102,13 +100,11 @@ class AgentSelector(QFrame):
         layout.addWidget(self.description)
 
     def _handle_change(self, selected_agent):
-
         descriptions = {
             "Manual Control": "Control the robot manually.",
-            "Q-Learning": "Select the Q-Learning agent.",
-            "SARSA": "Select the SARSA agent.",
-            "Expected SARSA": "Select the Expected SARSA agent.",
-            "Ensemble": "Select the ensemble agent.",
+            "Q-Learning": "Q-Learning autonomous navigation.",
+            "SARSA": "SARSA autonomous navigation.",
+            "Expected SARSA": "Expected SARSA autonomous navigation.",
         }
 
         self.description.setText(
@@ -120,3 +116,11 @@ class AgentSelector(QFrame):
 
     def get_selected_agent(self):
         return self.selector.currentText()
+
+    def get_model_path(self, agent_name):
+        relative_path = self.AGENTS.get(agent_name)
+
+        if relative_path is None:
+            return None
+
+        return self.project_root / relative_path

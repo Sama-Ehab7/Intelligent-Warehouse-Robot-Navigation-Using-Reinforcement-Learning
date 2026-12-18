@@ -237,7 +237,7 @@ class WarehouseEnv:
                 "Change the difficulty between episodes, not during one."
             )
 
-        self._apply_difficulty(level_from_name(level))
+        self._apply_difficulty(level)
 
     def set_other_robot_positions(self, positions):
         """Update the positions occupied by other robots."""
@@ -275,6 +275,7 @@ class WarehouseEnv:
     # --------------------------------
 
     def _get_state(self):
+        """Build the current state, including moving-obstacle phases."""
 
         grid = self.grid.get_grid()
 
@@ -297,7 +298,13 @@ class WarehouseEnv:
             moving_obstacles=self.moving_obstacles.get_positions(),
             temporary_blockages=self.blockage_manager.get_positions(),
             charging_station=self.charging_station.position,
-            other_robots=frozenset(self.other_robot_positions)
+            other_robots=frozenset(self.other_robot_positions),
+
+            # NEW: Include each obstacle's current cyclic path index.
+            moving_obstacle_indices=tuple(
+                obstacle.index
+                for obstacle in self.moving_obstacles.obstacles
+            )
         )
 
     def reset(self):

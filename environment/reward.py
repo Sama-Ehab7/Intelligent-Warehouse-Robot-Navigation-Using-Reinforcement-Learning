@@ -11,6 +11,11 @@ from environment.config import (
 )
 
 
+# Distance-based reward shaping
+PROGRESS_REWARD = 2
+REGRESSION_PENALTY = -2
+
+
 def calculate_reward(
     current_position,
     next_position,
@@ -19,7 +24,7 @@ def calculate_reward(
     grid
 ):
     """
-    Calculate the reward after the robot performs an action.
+    Calculate reward based on movement, progress, and goal achievement.
     """
 
     action = Action(action)
@@ -36,7 +41,7 @@ def calculate_reward(
     if action == Action.RECHARGE:
         return RECHARGE_REWARD
 
-    # The robot did not move
+    # Robot did not move
     if next_position == current_position:
 
         x, y = current_position
@@ -50,13 +55,31 @@ def calculate_reward(
 
         attempted_position = (x + dx, y + dy)
 
-        # Boundary collision
         if not grid.is_inside(attempted_position):
             return BOUNDARY_PENALTY
 
-        # Obstacle or shelf collision
         if grid.is_blocked(attempted_position):
             return OBSTACLE_PENALTY
 
-    # Normal movement
-    return STEP_PENALTY
+        return STEP_PENALTY
+
+    # Manhattan distance before and after movement
+    current_distance = (
+        abs(current_position[0] - goal_position[0])
+        + abs(current_position[1] - goal_position[1])
+    )
+
+    next_distance = (
+        abs(next_position[0] - goal_position[0])
+        + abs(next_position[1] - goal_position[1])
+    )
+
+    reward = STEP_PENALTY
+
+    if next_distance < current_distance:
+        reward += PROGRESS_REWARD
+
+    elif next_distance > current_distance:
+        reward += REGRESSION_PENALTY
+
+    return reward

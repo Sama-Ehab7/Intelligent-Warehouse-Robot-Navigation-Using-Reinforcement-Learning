@@ -40,7 +40,9 @@ class QLearningAgent:
             return random.choice(self.actions)
 
         q_values = self.get_q_values(state)
-        return self.actions[int(np.argmax(q_values))]
+        best_actions = np.flatnonzero(q_values == np.max(q_values))
+
+        return self.actions[random.choice(best_actions.tolist())]
 
     def update(self, state, action, reward, next_state, done):
         current_values = self.get_q_values(state)
