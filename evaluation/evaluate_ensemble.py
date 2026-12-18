@@ -24,27 +24,39 @@ def main():
         choices=("easy", "medium", "hard"),
         default="medium",
     )
+    parser.add_argument("--output", default=None)
+
     parser.add_argument(
-        "--output",
+        "--q-model",
         default=None,
-        help="Optional custom CSV output path",
+        help="Optional custom Q-Learning model path",
+    )
+    parser.add_argument(
+        "--sarsa-model",
+        default=None,
+        help="Optional custom SARSA model path",
+    )
+    parser.add_argument(
+        "--expected-sarsa-model",
+        default=None,
+        help="Optional custom Expected SARSA model path",
     )
 
     args = parser.parse_args()
-
     difficulty = args.difficulty
 
     models = {
         "Q-Learning": (
-            f"models/q_learning_{difficulty}.pkl",
+            args.q_model or f"models/q_learning_{difficulty}.pkl",
             QLearningAgent.load,
         ),
         "SARSA": (
-            f"models/sarsa_{difficulty}.pkl",
+            args.sarsa_model or f"models/sarsa_{difficulty}.pkl",
             SARSAAgent.load,
         ),
         "Expected SARSA": (
-            f"models/expected_sarsa_{difficulty}.pkl",
+            args.expected_sarsa_model
+            or f"models/expected_sarsa_{difficulty}.pkl",
             ExpectedSARSAAgent.load,
         ),
     }
@@ -58,7 +70,7 @@ def main():
     for name, (model_path, loader) in models.items():
         if not Path(model_path).is_file():
             raise FileNotFoundError(
-                f"Missing {difficulty} model: {model_path}"
+                f"Missing model for {name}: {model_path}"
             )
 
         agents[name] = loader(model_path)

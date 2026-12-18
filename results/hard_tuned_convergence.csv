@@ -1,0 +1,4 @@
+agent,episodes,final_500_avg_reward,best_500_avg_reward,final_500_success_rate,best_500_success_rate,final_500_reward_std,reward_change_last_250,possible_plateau
+Q-Learning,5000,-202.61,-201.65,15.4,15.4,123.05,2.86,Yes
+SARSA,5000,-188.01,-188.01,19.6,19.6,133.35,35.32,No
+Expected SARSA,5000,-176.76,-176.07,22.8,22.8,140.91,26.76,No

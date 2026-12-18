@@ -1,33 +1,76 @@
-# Tabular RL interfaces
 
-The shared environment action order is defined by `environment.actions.Action`.
-State keys come from `WarehouseState.to_key()`.
+# Reinforcement Learning Algorithms
 
-## Q-Learning
+The warehouse navigation project implements three tabular reinforcement learning algorithms: Q-Learning, SARSA, and Expected SARSA.
 
-`agents/q_learning.py` is the existing Q-Learning implementation and remains
-owned by Person 2. It uses `choose_action(state, training=True)`,
-`get_q_values(state)`, and `update(state, action, reward, next_state, done)`.
+All agents share the warehouse environment, state representation, and six-action space.
 
-## SARSA
+## 1. Q-Learning
 
-`agents/sarsa.py` implements tabular on-policy SARSA. Its update consumes the
-sampled `next_action` for non-terminal transitions and uses only `reward` for
-terminal transitions. Defaults are alpha 0.1, gamma 0.95, epsilon 1.0, decay
-0.995 and minimum epsilon 0.01. Pass `seed` for a reproducible agent RNG.
+Q-Learning is an off-policy temporal-difference algorithm.
 
-Train from the repository root:
+It updates its Q-values using the maximum estimated value of the next state:
 
-```powershell
-python -m training.train_sarsa --episodes 5000 --seed 7 --difficulty medium
-```
+Q(s,a) = Q(s,a) + alpha * [r + gamma * max Q(s',a') - Q(s,a)]
 
-Default outputs are `models/sarsa.pkl` and `logs/sarsa.csv`. Existing output
-paths are protected: training fails rather than overwriting them. Pass custom
-paths for additional runs. Models are versioned pickle payloads; only load
-trusted pickle files.
+The implementation is located in `agents/q_learning.py`.
 
-## Expected SARSA
+## 2. SARSA
 
-Expected SARSA belongs to Person 4. No implementation is currently present.
-Do not substitute another algorithm for it.
+SARSA is an on-policy temporal-difference algorithm.
+
+It updates its Q-values using the action actually selected in the next state:
+
+Q(s,a) = Q(s,a) + alpha * [r + gamma * Q(s',a') - Q(s,a)]
+
+The implementation is located in `agents/sarsa.py`.
+
+## 3. Expected SARSA
+
+Expected SARSA is an on-policy temporal-difference algorithm that uses the expected next-state action value under the current policy.
+
+Q(s,a) = Q(s,a) + alpha * [r + gamma * E(Q(s',a')) - Q(s,a)]
+
+The implementation is located in `agents/expected_sarsa.py`.
+
+## 4. Training Configuration
+
+The tuned Hard models were trained using identical configurations:
+
+| Parameter | Value |
+|---|---:|
+| Episodes | 5,000 |
+| Learning rate | 0.1 |
+| Discount factor | 0.95 |
+| Initial epsilon | 1.0 |
+| Epsilon decay | 0.9995 |
+| Minimum epsilon | 0.05 |
+| Random seed | 42 |
+| Difficulty | Hard |
+
+Each trained agent saves its Q-table and training log.
+
+## 5. Model Files
+
+The tuned Hard models are:
+
+- `models/q_learning_hard_tuned.pkl`
+- `models/sarsa_hard_tuned.pkl`
+- `models/expected_sarsa_hard_tuned.pkl`
+
+Their corresponding training logs are stored in `logs/`.
+
+Only trusted model pickle files should be loaded.
+
+## 6. Evaluation
+
+The agents are evaluated greedily without additional learning.
+
+Evaluation metrics include:
+
+- Average episode reward.
+- Success rate.
+- Average steps per episode.
+- Failure rate.
+
+The evaluation implementation is located in `evaluation/`.
