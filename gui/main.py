@@ -28,6 +28,7 @@ from gui.agent_selector import AgentSelector
 from agents.q_learning import QLearningAgent
 from agents.sarsa import SARSAAgent
 from agents.expected_sarsa import ExpectedSARSAAgent
+from agents.ensemble import EnsembleAgent
 
 
 class WarehouseApp(QMainWindow):
@@ -47,7 +48,6 @@ class WarehouseApp(QMainWindow):
         self.successful_episodes = 0
         self.completed_episodes = 0
 
-        # Autonomous agent execution
         self.active_agent = None
 
         self.agent_timer = QTimer(self)
@@ -168,10 +168,7 @@ class WarehouseApp(QMainWindow):
 
         for key, action in key_bindings:
 
-            shortcut = QShortcut(
-                QKeySequence(key),
-                self
-            )
+            shortcut = QShortcut(QKeySequence(key), self)
 
             shortcut.setContext(
                 Qt.ShortcutContext.WindowShortcut
@@ -198,7 +195,6 @@ class WarehouseApp(QMainWindow):
         main_layout.setContentsMargins(24, 20, 24, 20)
         main_layout.setSpacing(17)
 
-        # Header
         header = QHBoxLayout()
 
         title_layout = QVBoxLayout()
@@ -261,7 +257,6 @@ class WarehouseApp(QMainWindow):
 
         main_layout.addLayout(header)
 
-        # Separator
         separator = QFrame()
         separator.setFixedHeight(1)
         separator.setStyleSheet(
@@ -270,11 +265,9 @@ class WarehouseApp(QMainWindow):
 
         main_layout.addWidget(separator)
 
-        # Main content
         content = QHBoxLayout()
         content.setSpacing(17)
 
-        # Warehouse map
         warehouse_frame = QFrame()
         warehouse_frame.setStyleSheet("""
             QFrame {
@@ -317,7 +310,6 @@ class WarehouseApp(QMainWindow):
 
         content.addWidget(warehouse_frame, 3)
 
-        # Sidebar
         sidebar = QVBoxLayout()
         sidebar.setSpacing(13)
 
@@ -338,7 +330,6 @@ class WarehouseApp(QMainWindow):
 
         main_layout.addLayout(content, 1)
 
-        # Controls section
         controls_frame = QFrame()
         controls_frame.setStyleSheet("""
             QFrame {
@@ -379,25 +370,11 @@ class WarehouseApp(QMainWindow):
         buttons_layout = QHBoxLayout()
         buttons_layout.setSpacing(9)
 
-        self.add_action_button(
-            buttons_layout, "UP", Action.UP
-        )
-
-        self.add_action_button(
-            buttons_layout, "DOWN", Action.DOWN
-        )
-
-        self.add_action_button(
-            buttons_layout, "LEFT", Action.LEFT
-        )
-
-        self.add_action_button(
-            buttons_layout, "RIGHT", Action.RIGHT
-        )
-
-        self.add_action_button(
-            buttons_layout, "WAIT", Action.WAIT
-        )
+        self.add_action_button(buttons_layout, "UP", Action.UP)
+        self.add_action_button(buttons_layout, "DOWN", Action.DOWN)
+        self.add_action_button(buttons_layout, "LEFT", Action.LEFT)
+        self.add_action_button(buttons_layout, "RIGHT", Action.RIGHT)
+        self.add_action_button(buttons_layout, "WAIT", Action.WAIT)
 
         recharge_button = QPushButton("RECHARGE")
         recharge_button.setMinimumHeight(42)
@@ -430,7 +407,6 @@ class WarehouseApp(QMainWindow):
 
         main_layout.addWidget(controls_frame)
 
-        # Footer
         footer = QHBoxLayout()
 
         footer_left = QLabel(
@@ -488,27 +464,61 @@ class WarehouseApp(QMainWindow):
             self.active_agent = None
             return
 
-        agent_classes = {
-            "Q-Learning": QLearningAgent,
-            "SARSA": SARSAAgent,
-            "Expected SARSA": ExpectedSARSAAgent,
-        }
-
-        agent_class = agent_classes.get(selected_agent)
-
-        if agent_class is None:
-            return
-
-        model_path = self.agent_selector.get_model_path(
-            selected_agent
-        )
-
         try:
             self.agent_timer.stop()
 
-            self.active_agent = agent_class.load(
-                str(model_path)
-            )
+            if selected_agent == "Ensemble":
+
+                q_learning = QLearningAgent.load(
+                    str(
+                        self.agent_selector.get_model_path(
+                            "Q-Learning"
+                        )
+                    )
+                )
+
+                sarsa = SARSAAgent.load(
+                    str(
+                        self.agent_selector.get_model_path(
+                            "SARSA"
+                        )
+                    )
+                )
+
+                expected_sarsa = ExpectedSARSAAgent.load(
+                    str(
+                        self.agent_selector.get_model_path(
+                            "Expected SARSA"
+                        )
+                    )
+                )
+
+                self.active_agent = EnsembleAgent(
+                    q_learning,
+                    sarsa,
+                    expected_sarsa,
+                )
+
+            else:
+
+                agent_classes = {
+                    "Q-Learning": QLearningAgent,
+                    "SARSA": SARSAAgent,
+                    "Expected SARSA": ExpectedSARSAAgent,
+                }
+
+                agent_class = agent_classes.get(selected_agent)
+
+                if agent_class is None:
+                    return
+
+                model_path = self.agent_selector.get_model_path(
+                    selected_agent
+                )
+
+                self.active_agent = agent_class.load(
+                    str(model_path)
+                )
 
             self.agent_timer.start()
 
@@ -590,7 +600,6 @@ class WarehouseApp(QMainWindow):
         if done:
 
             self.agent_timer.stop()
-
             self.completed_episodes += 1
 
             reached_goal = (

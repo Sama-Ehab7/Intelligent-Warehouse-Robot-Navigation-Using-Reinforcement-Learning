@@ -9,10 +9,16 @@ from PySide6.QtWidgets import (
 class AgentSelector(QFrame):
 
     AGENTS = {
-        "Q-Learning": "models/q_learning_distance_reward.pkl",
-        "SARSA": "models/sarsa_distance_reward.pkl",
-        "Expected SARSA": "models/expected_sarsa_distance_reward.pkl",
+       "Q-Learning": "models/q_learning_medium.pkl",
+       "SARSA": "models/sarsa_medium.pkl",
+       "Expected SARSA": "models/expected_sarsa_medium.pkl",
     }
+
+    ENSEMBLE_MODELS = [
+        "models/q_learning_medium.pkl",
+        "models/sarsa_medium.pkl",
+        "models/expected_sarsa_medium.pkl",
+   ]
 
     def __init__(self, parent=None, on_change=None):
         super().__init__(parent)
@@ -81,6 +87,15 @@ class AgentSelector(QFrame):
             if model_path.is_file() and model_path.stat().st_size > 0:
                 self.selector.addItem(name)
 
+        ensemble_available = all(
+            (self.project_root / path).is_file()
+            and (self.project_root / path).stat().st_size > 0
+            for path in self.ENSEMBLE_MODELS
+        )
+
+        if ensemble_available:
+            self.selector.addItem("Ensemble")
+
         self.selector.currentTextChanged.connect(
             self._handle_change
         )
@@ -105,6 +120,7 @@ class AgentSelector(QFrame):
             "Q-Learning": "Q-Learning autonomous navigation.",
             "SARSA": "SARSA autonomous navigation.",
             "Expected SARSA": "Expected SARSA autonomous navigation.",
+            "Ensemble": "Combines Q-Learning, SARSA and Expected SARSA using Q-value averaging.",
         }
 
         self.description.setText(

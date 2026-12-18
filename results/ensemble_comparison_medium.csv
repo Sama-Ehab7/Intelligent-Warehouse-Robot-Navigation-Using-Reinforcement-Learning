@@ -1,0 +1,5 @@
+agent,average_reward,success_rate,average_steps,failure_rate,episodes,difficulty,seed
+Q-Learning,45.94,0.88,38.1,0.12,50,medium,100
+SARSA,-23.2,0.72,54.58,0.28,50,medium,100
+Expected SARSA,-172.86,0.4,86.32,0.6,50,medium,100
+Ensemble (Q-value averaging),77.34,0.94,33.76,0.06,50,medium,100

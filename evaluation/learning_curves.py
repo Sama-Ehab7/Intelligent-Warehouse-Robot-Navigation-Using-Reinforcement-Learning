@@ -1,100 +1,158 @@
-"""Plot real training logs and evaluation comparisons with matplotlib."""
 
-import csv
+"""Generate learning curves and algorithm comparison plots."""
+
 import argparse
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import pandas as pd
 
 
 def read_training_log(path):
-    with open(path, newline="", encoding="utf-8") as stream:
-        reader = csv.DictReader(stream)
-        if not reader.fieldnames or not {"episode", "total_reward"}.issubset(reader.fieldnames):
-            raise ValueError(f"Training log has no episode/total_reward columns: {path}")
-        rows = list(reader)
-    if not rows:
-        raise ValueError(f"Training log is empty: {path}")
-    return [(int(row["episode"]), float(row["total_reward"])) for row in rows]
+    """Read training logs with either supported reward column name."""
+    data = pd.read_csv(path)
+
+    reward_column = (
+        "total_reward" if "total_reward" in data.columns else "reward"
+    )
+
+    required = {"episode", reward_column}
+    if not required.issubset(data.columns):
+        raise ValueError(
+            f"Training log must contain episode and reward columns: {path}"
+        )
+
+    return data[["episode", reward_column]].rename(
+        columns={reward_column: "total_reward"}
+    )
 
 
 def plot_learning_curves(logs, output_path):
-    """Plot name -> CSV path; empty or malformed logs fail clearly."""
-    if not logs:
-        raise ValueError("At least one training log is required")
-    fig, ax = plt.subplots()
-    try:
-        for name, path in logs.items():
-            values = read_training_log(path)
-            ax.plot([row[0] for row in values], [row[1] for row in values], label=name)
-        ax.set(title="Training Learning Curves", xlabel="Episode", ylabel="Total Reward")
-        ax.legend()
-        ax.grid(True, alpha=0.3)
-        path = Path(output_path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if path.exists():
-            raise FileExistsError(f"Refusing to overwrite existing plot: {path}")
-        fig.savefig(path, bbox_inches="tight")
-    finally:
-        plt.close(fig)
+    """Plot episode rewards for multiple training algorithms."""
+    plt.figure(figsize=(12, 6))
+
+    for name, path in logs.items():
+        values = read_training_log(path)
+        plt.plot(
+            values["episode"],
+            values["total_reward"].rolling(
+                window=50, min_periods=1
+            ).mean(),
+            label=name,
+        )
+
+    plt.xlabel("Episode")
+    plt.ylabel("Average Reward (50-episode window)")
+    plt.title("Learning Curves")
+    plt.legend()
+    plt.grid(True, alpha=0.3)
+    plt.tight_layout()
+    plt.savefig(output_path, dpi=300)
+    plt.close()
 
 
 def plot_comparison(results, output_path, metric, title, ylabel):
-    if metric not in {"average_reward", "success_rate"}:
-        raise ValueError("Unsupported comparison metric")
-    rows = list(results)
-    if not rows:
-        raise ValueError("No evaluation results are available to plot")
-    fig, ax = plt.subplots()
-    try:
-        names = [row["agent"] for row in rows]
-        values = [float(row[metric]) for row in rows]
-        ax.bar(names, values)
-        ax.set(title=title, ylabel=ylabel, xlabel="Agent")
-        ax.grid(axis="y", alpha=0.3)
-        fig.tight_layout()
-        path = Path(output_path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if path.exists():
-            raise FileExistsError(f"Refusing to overwrite existing plot: {path}")
-        fig.savefig(path, bbox_inches="tight")
-    finally:
-        plt.close(fig)
+    """Plot a metric comparison across agents."""
+    data = pd.read_csv(results)
+
+    if "agent" not in data.columns or metric not in data.columns:
+        raise ValueError(
+            f"Comparison CSV must contain agent and {metric} columns."
+        )
+
+    plt.figure(figsize=(10, 6))
+    plt.bar(data["agent"], data[metric])
+    plt.xlabel("Agent")
+    plt.ylabel(ylabel)
+    plt.title(title)
+    plt.xticks(rotation=15, ha="right")
+    plt.grid(axis="y", alpha=0.3)
+    plt.tight_layout()
+    plt.savefig(output_path, dpi=300)
+    plt.close()
 
 
 def plot_reward_comparison(results, output_path):
-    return plot_comparison(results, output_path, "average_reward", "Average Reward Comparison", "Average Reward")
+    plot_comparison(
+        results,
+        output_path,
+        "average_reward",
+        "Average Reward Comparison",
+        "Average Reward",
+    )
 
 
 def plot_success_rate_comparison(results, output_path):
-    return plot_comparison(results, output_path, "success_rate", "Success Rate Comparison", "Success Rate")
+    plot_comparison(
+        results,
+        output_path,
+        "success_rate",
+        "Success Rate Comparison",
+        "Success Rate",
+    )
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description="Generate plots from actual training/evaluation CSV files")
-    parser.add_argument("--learning-log", action="append", default=[], metavar="NAME=PATH")
-    parser.add_argument("--comparison-csv", default="results/comparison_results.csv")
-    parser.add_argument("--output-dir", default="results/plots")
-    args = parser.parse_args(argv)
+def main():
+    parser = argparse.ArgumentParser(
+        description="Generate RL learning curves and comparison plots"
+    )
+
+    parser.add_argument(
+        "--learning-log",
+        action="append",
+        default=[],
+        help="Training log in NAME=PATH format",
+    )
+    parser.add_argument(
+        "--comparison-csv",
+        default="results/comparison_results.csv",
+    )
+    parser.add_argument(
+        "--output-dir",
+        default="results/plots",
+    )
+
+    args = parser.parse_args()
+
     output = Path(args.output_dir)
-    if args.learning_log:
-        logs = {}
-        for entry in args.learning_log:
-            if "=" not in entry:
-                parser.error("--learning-log must use NAME=PATH")
-            name, path = entry.split("=", 1)
-            logs[name] = path
-        plot_learning_curves(logs, output / "learning_curves.png")
+    output.mkdir(parents=True, exist_ok=True)
+
+    logs = {}
+
+    for item in args.learning_log:
+        if "=" not in item:
+            raise ValueError(
+                "Learning log must use NAME=PATH format"
+            )
+
+        name, path = item.split("=", 1)
+        logs[name] = path
+
+    if logs:
+        plot_learning_curves(
+            logs,
+            output / "learning_curves.png",
+        )
+        print("Saved learning_curves.png")
+
     comparison = Path(args.comparison_csv)
-    if comparison.exists():
-        with comparison.open(newline="", encoding="utf-8") as stream:
-            rows = list(csv.DictReader(stream))
-        plot_reward_comparison(rows, output / "reward_comparison.png")
-        plot_success_rate_comparison(rows, output / "success_rate.png")
-    elif not args.learning_log:
-        parser.error("No learning log or comparison CSV was provided")
+
+    if comparison.is_file():
+        plot_reward_comparison(
+            comparison,
+            output / "reward_comparison.png",
+        )
+        plot_success_rate_comparison(
+            comparison,
+            output / "success_rate.png",
+        )
+        print("Saved comparison plots")
+    elif not logs:
+        raise FileNotFoundError(
+            f"Comparison file not found: {comparison}"
+        )
+
+    print(f"Plots saved in: {output}")
 
 
 if __name__ == "__main__":
