@@ -77,6 +77,7 @@ class VoiceCommandHandler:
             "score": result.get("score"),
             "margin": result.get("margin"),
             "reason": result.get("reason"),
+            "best_candidate": result.get("best_candidate"),
             "executed": execution["executed"],
             "detail": execution["detail"],
         }

@@ -18,6 +18,7 @@ class VoiceControls(QFrame):
 
     voice_result_received = Signal(dict)
     voice_error_received = Signal(str)
+    tts_message_received = Signal(str)
 
     def __init__(self, parent=None, on_toggle=None, on_listen=None, on_sample_wav=None):
         super().__init__(parent)
@@ -128,7 +129,7 @@ class VoiceControls(QFrame):
     def _trigger_listen(self):
         if not self.voice_enabled:
             return
-        self.status_label.setText("Voice: Listening from microphone...")
+        self.status_label.setText("Voice: Listening (2.2s) — speak now...")
         if callable(self.on_listen):
             self.on_listen()
 

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import ctypes
 import queue
+import sys
 import threading
 
 
@@ -33,38 +35,67 @@ class SpeechFeedbackManager:
         self._worker.start()
 
     def _run_loop(self):
+        sapi_voice = None
         engine = None
-        try:
-            import pyttsx3
+        com_initialized = False
 
-            engine = pyttsx3.init()
-            engine.setProperty("rate", self.rate)
-            self._tts_available = True
-        except Exception:
-            engine = None
-            self._tts_available = False
-
-        while not self._stop_event.is_set():
+        if sys.platform == "win32":
             try:
-                text = self._queue.get(timeout=0.1)
-            except queue.Empty:
-                continue
+                ctypes.windll.ole32.CoInitialize(None)
+                com_initialized = True
+                import win32com.client
 
-            if text is None:
-                break
+                sapi_voice = win32com.client.Dispatch("SAPI.SpVoice")
+                sapi_voice.Rate = max(-10, min(10, int(round((self.rate - 175) / 15.0))))
+                sapi_voice.Volume = 100
+                self._tts_available = True
+            except Exception:
+                sapi_voice = None
 
+        if sapi_voice is None:
+            try:
+                import pyttsx3
+
+                engine = pyttsx3.init()
+                engine.setProperty("rate", self.rate)
+                self._tts_available = True
+            except Exception:
+                engine = None
+                self._tts_available = False
+
+        try:
+            while not self._stop_event.is_set():
+                try:
+                    text = self._queue.get(timeout=0.1)
+                except queue.Empty:
+                    continue
+
+                if text is None:
+                    break
+
+                if sapi_voice is not None:
+                    try:
+                        # Flag 0 = synchronous speak on this worker thread (never blocks GUI)
+                        sapi_voice.Speak(text, 0)
+                    except Exception:
+                        pass
+                elif engine is not None:
+                    try:
+                        engine.say(text)
+                        engine.runAndWait()
+                    except Exception:
+                        pass
+        finally:
             if engine is not None:
                 try:
-                    engine.say(text)
-                    engine.runAndWait()
+                    engine.stop()
                 except Exception:
                     pass
-
-        if engine is not None:
-            try:
-                engine.stop()
-            except Exception:
-                pass
+            if com_initialized:
+                try:
+                    ctypes.windll.ole32.CoUninitialize()
+                except Exception:
+                    pass
 
     def set_enabled(self, enabled: bool):
         self.enabled = bool(enabled)
@@ -84,9 +115,13 @@ class SpeechFeedbackManager:
             except Exception:
                 pass
         if self.speak_audio and self._worker is not None and self._worker.is_alive():
-            # Avoid unbounded backlog during fast autonomous stepping
-            if self._queue.qsize() < 4:
-                self._queue.put(text)
+            # Keep queue bounded during fast autonomous stepping while preferring newest messages
+            while self._queue.qsize() >= 3:
+                try:
+                    self._queue.get_nowait()
+                except queue.Empty:
+                    break
+            self._queue.put(text)
         return text
 
     def announce_command(self, command: str, recognized: bool = True):

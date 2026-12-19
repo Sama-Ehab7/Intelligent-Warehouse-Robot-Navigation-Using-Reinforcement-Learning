@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from voice.audio_preprocessing import DEFAULT_SAMPLE_RATE, load_wav
+from voice.audio_preprocessing import DEFAULT_SAMPLE_RATE, load_wav, remove_dc_offset, trim_silence
 from voice.mfcc_extractor import MFCCExtractor
 
 
@@ -360,9 +360,24 @@ class GMMHMMCommandRecognizer:
         if not self.models:
             raise RuntimeError("GMMHMMCommandRecognizer is not trained")
 
+        sr = int(sample_rate or self.sample_rate)
         arr = np.asarray(signal, dtype=np.float32)
-        rms = float(np.sqrt(np.mean(arr ** 2))) if arr.size > 0 else 0.0
-        if arr.size < 400 or rms < self.min_energy_rms:
+        if arr.size < 400:
+            return {
+                "command": "unknown",
+                "recognized": False,
+                "reason": "silence_or_too_short",
+                "score": float("-inf"),
+                "margin": 0.0,
+                "scores": {},
+            }
+
+        # Trim leading/trailing silence before energy & spectral checks so live mic recordings
+        # with a brief pre-speech pause are evaluated on the active spoken segment.
+        centered = remove_dc_offset(arr)
+        active = trim_silence(centered, sample_rate=sr, threshold_ratio=0.10)
+        rms = float(np.sqrt(np.mean(active ** 2))) if active.size > 0 else 0.0
+        if active.size < 400 or rms < self.min_energy_rms:
             return {
                 "command": "unknown",
                 "recognized": False,
@@ -373,8 +388,22 @@ class GMMHMMCommandRecognizer:
             }
 
         if reject_unknown:
-            # Wiener spectral flatness gate rejects broadband white/static noise (>0.35)
-            spec_power = np.abs(np.fft.rfft(arr[: min(len(arr), 4096)])) ** 2 + 1e-12
+            # Wiener spectral flatness on the highest-energy window rejects broadband white/static noise (>0.35)
+            win_len = min(len(active), 4096)
+            if len(active) > win_len:
+                step = max(256, win_len // 4)
+                best_start = 0
+                best_energy = -1.0
+                for start in range(0, len(active) - win_len + 1, step):
+                    seg = active[start : start + win_len]
+                    e = float(np.mean(seg ** 2))
+                    if e > best_energy:
+                        best_energy = e
+                        best_start = start
+                flat_seg = active[best_start : best_start + win_len]
+            else:
+                flat_seg = active
+            spec_power = np.abs(np.fft.rfft(flat_seg)) ** 2 + 1e-12
             spectral_flatness = float(np.exp(np.mean(np.log(spec_power))) / np.mean(spec_power))
             if spectral_flatness > 0.35:
                 return {
@@ -387,7 +416,6 @@ class GMMHMMCommandRecognizer:
                     "scores": {},
                 }
 
-        sr = int(sample_rate or self.sample_rate)
         features = self.extractor.extract(arr, sample_rate=sr, preprocess=True)
         scores = {cmd: hmm.normalized_score(features) for cmd, hmm in self.models.items()}
         ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)

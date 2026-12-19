@@ -76,3 +76,11 @@ def test_gmm_hmm_command_classification_unknown_rejection_and_persistence(tmp_pa
     res_load = loaded.recognize_wav(data_dir / "start" / "start_01.wav")
     assert res_load["command"] == res_orig["command"] == "start"
     assert res_load["score"] == pytest.approx(res_orig["score"])
+
+    # Live mic recordings often start with ~0.5s of quiet room hiss before speech begins
+    hiss = rng.normal(0.0, 0.006, size=8000).astype(np.float32)
+    spoken = _synthesize_formant_fallback("start simulation", rate_scale=1.0, seed=555)
+    delayed = np.concatenate([hiss, spoken, hiss])
+    res_delayed = loaded.recognize_audio(delayed, reject_unknown=True)
+    assert res_delayed["recognized"] is True
+    assert res_delayed["command"] == "start"

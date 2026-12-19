@@ -7,7 +7,13 @@ from pathlib import Path
 
 import numpy as np
 
-from voice.audio_preprocessing import DEFAULT_SAMPLE_RATE, load_wav, save_wav
+from voice.audio_preprocessing import (
+    DEFAULT_SAMPLE_RATE,
+    is_microphone_available,
+    load_wav,
+    record_microphone,
+    save_wav,
+)
 from voice.gmm_hmm_recognizer import GMMHMMCommandRecognizer
 
 
@@ -223,11 +229,68 @@ def train_and_evaluate_voice_model(
     }
 
 
+def record_speaker_dataset(
+    output_dir="data/voice_commands",
+    commands=None,
+    samples_per_command=4,
+    duration=2.0,
+    sample_rate=DEFAULT_SAMPLE_RATE,
+    replace_existing=False,
+):
+    """Interactively record WAV samples from the user's microphone for speaker enrollment."""
+    if not is_microphone_available():
+        raise RuntimeError("No microphone input device detected.")
+
+    out_root = Path(output_dir)
+    out_root.mkdir(parents=True, exist_ok=True)
+    selected = list(commands) if commands else sorted(PREDEFINED_COMMANDS.keys())
+
+    print(
+        f"\nSpeaker Enrollment: recording {samples_per_command} samples x {len(selected)} commands "
+        f"({duration:.1f}s each)."
+    )
+    print("Speak clearly right after you press Enter.\n")
+
+    recorded_total = 0
+    for cmd_name in selected:
+        phrase = PREDEFINED_COMMANDS.get(cmd_name, cmd_name)
+        cmd_dir = out_root / cmd_name
+        cmd_dir.mkdir(parents=True, exist_ok=True)
+        if replace_existing:
+            for old_wav in cmd_dir.glob("*.wav"):
+                old_wav.unlink()
+
+        for s_idx in range(1, samples_per_command + 1):
+            input(f"  [{cmd_name}] Sample {s_idx}/{samples_per_command} — Press ENTER, then say '{phrase}'...")
+            print("    Recording...", end="", flush=True)
+            sig, sr = record_microphone(duration=duration, sample_rate=sample_rate)
+            rms = float(np.sqrt(np.mean(sig ** 2))) if sig.size else 0.0
+            wav_path = cmd_dir / f"{cmd_name}_mic_{s_idx:02d}.wav"
+            save_wav(wav_path, sig, sample_rate=sr)
+            recorded_total += 1
+            print(f" saved {wav_path.name} (rms={rms:.4f})")
+
+    return recorded_total
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Generate voice WAV dataset and train GMM-HMM model.")
     parser.add_argument("--data-dir", default="data/voice_commands")
     parser.add_argument("--model-path", default="models/voice_gmm_hmm.pkl")
     parser.add_argument("--generate-dataset", action="store_true")
+    parser.add_argument("--record-mic", action="store_true", help="Record your own voice via microphone.")
+    parser.add_argument(
+        "--replace-existing",
+        action="store_true",
+        help="With --record-mic, replace existing WAVs in recorded command folders so the model adapts strictly to your voice.",
+    )
+    parser.add_argument(
+        "--commands",
+        nargs="+",
+        default=None,
+        help="Optional subset of command keys to record (e.g. start pause reset down right battery status ensemble).",
+    )
+    parser.add_argument("--duration", type=float, default=2.0, help="Recording duration in seconds per sample.")
     parser.add_argument("--samples-per-command", type=int, default=6)
     parser.add_argument("--n-states", type=int, default=5)
     parser.add_argument("--n-mixtures", type=int, default=2)
@@ -244,6 +307,16 @@ def main(argv=None):
             f"Generated {gen_info['total_files']} WAV files across "
             f"{len(gen_info['commands'])} commands using backend={gen_info['backend']}."
         )
+
+    if args.record_mic:
+        total = record_speaker_dataset(
+            output_dir=args.data_dir,
+            commands=args.commands,
+            samples_per_command=args.samples_per_command,
+            duration=args.duration,
+            replace_existing=args.replace_existing,
+        )
+        print(f"\nRecorded {total} microphone samples into {args.data_dir}.")
 
     rec, report = train_and_evaluate_voice_model(
         data_dir=args.data_dir,

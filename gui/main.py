@@ -297,6 +297,7 @@ class WarehouseApp(QMainWindow):
         )
         self.voice_controls.voice_result_received.connect(self._on_voice_result)
         self.voice_controls.voice_error_received.connect(self._on_voice_error)
+        self.voice_controls.tts_message_received.connect(self._apply_spoken_message)
         sidebar.addWidget(self.voice_controls)
         sidebar.addStretch()
 
@@ -705,7 +706,7 @@ class WarehouseApp(QMainWindow):
 
     def handle_voice_listen(self):
         started = self.voice_handler.listen_once_async(
-            duration=1.2,
+            duration=2.2,
             on_result=lambda res: self.voice_controls.voice_result_received.emit(res),
             on_error=lambda err: self.voice_controls.voice_error_received.emit(err),
         )
@@ -723,6 +724,14 @@ class WarehouseApp(QMainWindow):
         cmd = result.get("command", "unknown")
         score = result.get("score")
         score_str = f"{score:.1f}" if isinstance(score, (int, float)) and score > -1e9 else "N/A"
+        if cmd == "unknown" or not result.get("recognized"):
+            reason = result.get("reason") or "rejected"
+            best = result.get("best_candidate")
+            hint = f", closest={best}" if best else ""
+            self.voice_controls.set_status_message(
+                f"Voice: 'unknown' ({reason}{hint}, score={score_str})"
+            )
+            return
         self.voice_controls.set_status_message(
             f"Voice: '{cmd}' (score={score_str}, executed={result.get('executed')})"
         )
@@ -731,6 +740,10 @@ class WarehouseApp(QMainWindow):
         self.voice_controls.set_status_message(f"Voice error: {error_text}")
 
     def _on_spoken_message(self, message: str):
+        if hasattr(self, "voice_controls"):
+            self.voice_controls.tts_message_received.emit(str(message))
+
+    def _apply_spoken_message(self, message: str):
         if hasattr(self, "voice_controls"):
             self.voice_controls.set_status_message(f"TTS: {message}")
 
