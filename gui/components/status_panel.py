@@ -1,8 +1,13 @@
+"""PySide6 live status panel showing position, goal, step reward, decision/subgoal, difficulty, and battery."""
 
-from PySide6.QtWidgets import (
-    QFrame, QVBoxLayout, QHBoxLayout, QLabel, QProgressBar
-)
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QProgressBar,
+    QVBoxLayout,
+)
 
 
 class StatusPanel(QFrame):
@@ -25,13 +30,13 @@ class StatusPanel(QFrame):
         """)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 16, 18, 16)
-        layout.setSpacing(12)
+        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setSpacing(8)
 
         title = QLabel("ROBOT STATUS")
         title.setStyleSheet("""
             color: #B8CE9A;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: bold;
         """)
         layout.addWidget(title)
@@ -39,7 +44,9 @@ class StatusPanel(QFrame):
         self.position = self._add_row(layout, "Position", "--")
         self.goal = self._add_row(layout, "Destination", "--")
         self.steps = self._add_row(layout, "Steps", "--")
-        self.reward = self._add_row(layout, "Last Reward", "--")
+        self.reward = self._add_row(layout, "Last Reward", "0.00")
+        self.decision = self._add_row(layout, "Decision", "--")
+        self.difficulty = self._add_row(layout, "Difficulty", "Medium")
         self.status = self._add_row(layout, "Status", "Ready")
 
         battery_header = QHBoxLayout()
@@ -68,65 +75,49 @@ class StatusPanel(QFrame):
         self.battery_bar.setRange(0, 100)
         self.battery_bar.setTextVisible(False)
         self.battery_bar.setFixedHeight(9)
-
-        self.battery_bar.setStyleSheet("""
-            QProgressBar {
-                background-color: #1B2920;
-                border: none;
-                border-radius: 4px;
-            }
-
-            QProgressBar::chunk {
-                background-color: #A9C58C;
-                border-radius: 4px;
-            }
-        """)
-
         layout.addWidget(self.battery_bar)
 
     def _add_row(self, layout, label, initial):
-
         row = QHBoxLayout()
 
         name = QLabel(label)
-        name.setStyleSheet("""
-            color: #A2B09F;
-            font-size: 12px;
-        """)
+        name.setStyleSheet("color: #A2B09F; font-size: 11px;")
 
         value = QLabel(initial)
-        value.setStyleSheet("""
-            color: #F0F1E5;
-            font-size: 12px;
-            font-weight: bold;
-        """)
-
+        value.setStyleSheet("color: #F0F1E5; font-size: 11px; font-weight: bold;")
         value.setAlignment(Qt.AlignmentFlag.AlignRight)
 
         row.addWidget(name)
         row.addWidget(value)
-
         layout.addLayout(row)
-
         return value
 
-    def update_status(self, state, env, reward=0):
-
+    def update_status(
+        self,
+        state,
+        env,
+        last_reward=0.0,
+        decision_text="--",
+        difficulty_text="Medium",
+        status_text=None,
+    ):
         self.position.setText(str(state.robot_position))
         self.goal.setText(str(state.goal_position))
         self.steps.setText(str(env.step_count))
-        self.reward.setText(f"{reward:.2f}")
+        self.reward.setText(f"{float(last_reward):.2f}")
+        self.decision.setText(str(decision_text))
+        self.difficulty.setText(str(difficulty_text))
 
-        battery = env.battery.level
-        maximum = env.battery.max_battery
+        if hasattr(env, "battery"):
+            battery = env.battery.level
+            maximum = env.battery.max_battery
+        else:
+            battery = state.battery_level
+            maximum = getattr(env, "max_battery", 100)
 
-        percentage = (
-            int((battery / maximum) * 100)
-            if maximum else 0
-        )
-
+        percentage = int((battery / maximum) * 100) if maximum else 0
         self.battery_text.setText(f"{battery}/{maximum}")
-        self.battery_bar.setValue(percentage)
+        self.battery_bar.setValue(max(0, min(100, percentage)))
 
         if percentage <= 20:
             color = "#C77B70"
@@ -141,19 +132,14 @@ class StatusPanel(QFrame):
                 border: none;
                 border-radius: 4px;
             }}
-
             QProgressBar::chunk {{
                 background-color: {color};
                 border-radius: 4px;
             }}
         """)
 
-        self.status.setText(
-            "Completed" if env.done else "Running"
-        )
-
-        self.status.setStyleSheet("""
-            color: #B8CE9A;
-            font-size: 12px;
-            font-weight: bold;
-        """)
+        if status_text is not None:
+            self.status.setText(str(status_text))
+        else:
+            self.status.setText("Completed" if env.done else "Running")
+        self.status.setStyleSheet("color: #B8CE9A; font-size: 11px; font-weight: bold;")

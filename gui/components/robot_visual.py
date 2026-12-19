@@ -1,40 +1,37 @@
-import tkinter as tk
+"""PySide6 robot visual renderer shared by WarehouseView."""
+
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QBrush, QColor, QFont, QPen
 
 
-class RobotVisual(tk.Canvas):
-    """Draws a robot inside a warehouse cell."""
+def draw_robot(painter, offset_x, offset_y, cell_size, x, y, color, label):
+    """Draw a labeled circular robot glyph inside cell (x, y) using QPainter."""
+    center_x = offset_x + (x + 0.5) * cell_size
+    center_y = offset_y + (y + 0.5) * cell_size
+    radius = cell_size * 0.34
 
-    def __init__(self, parent, size=36):
-        super().__init__(
-            parent,
-            width=size,
-            height=size,
-            highlightthickness=0,
-            background="#F4F6F8"
+    painter.setPen(QPen(QColor("#E8E9DF"), 2))
+    painter.setBrush(QBrush(QColor(color)))
+    painter.drawEllipse(
+        QRectF(
+            center_x - radius,
+            center_y - radius,
+            radius * 2,
+            radius * 2,
         )
-        self.size = size
-        self.draw_robot()
+    )
 
-    def draw_robot(self):
-        self.delete("all")
-
-        center = self.size / 2
-        radius = self.size * 0.35
-
-        self.create_oval(
-            center - radius,
-            center - radius,
-            center + radius,
-            center + radius,
-            fill="#2563EB",
-            outline="#FFFFFF",
-            width=2
-        )
-
-        self.create_text(
-            center,
-            center,
-            text="R",
-            fill="white",
-            font=("Arial", 12, "bold")
-        )
+    painter.setPen(QColor("#172019"))
+    font = QFont("Segoe UI", max(7, int(cell_size * 0.19)))
+    font.setBold(True)
+    painter.setFont(font)
+    painter.drawText(
+        QRectF(
+            center_x - radius,
+            center_y - radius,
+            radius * 2,
+            radius * 2,
+        ),
+        Qt.AlignmentFlag.AlignCenter,
+        label,
+    )

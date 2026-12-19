@@ -14,7 +14,7 @@ The default warehouse is configured in `environment.config`:
 | Start position | `(0, 0)` |
 | Goal position | `(11, 11)` |
 | Maximum episode steps | 200 |
-| Static obstacles | 27 |
+| Static obstacles | 42 |
 | Static shelves | 6 |
 
 Positions use `(x, y)` coordinates, with `x` as the column and `y` as the row. The grid array is indexed as `grid[y, x]`.
@@ -58,7 +58,7 @@ Obstacles and shelves are separate cell types, and both block movement. Grid con
 
 `WarehouseState` contains `robot_position`, `goal_position`, and a 2D NumPy grid. Its `get_grid()` method returns a copy. `is_goal_reached()` checks whether the robot is at the goal.
 
-**Update (Person 2):** `to_key()` now returns `(robot, goal, battery, moving obstacles, blockages)` (the original `(x, y)` key could not distinguish battery or obstacle differences). See `docs/DYNAMIC_ENVIRONMENT_CONTRACT.md`.
+**Update (Phase 2/3):** `to_key()` returns a 6-tuple `(robot, goal, battery, moving obstacles, blockages, moving_obstacle_indices)` (plus a 7th element with `other_robots` when peer robots are present). See `docs/DYNAMIC_ENVIRONMENT_CONTRACT.md`.
 
 ### 4. Shared Action IDs
 
@@ -78,7 +78,8 @@ The IDs are defined by `environment.actions.Action` and mirrored in `environment
 | Event | Reward |
 |---|---:|
 | Reach the goal | +100 |
-| Valid movement | -1 |
+| Valid movement (toward goal / progress) | +1 (`STEP_PENALTY -1 + PROGRESS_REWARD +2`) |
+| Valid movement (away from goal / regression) | -3 (`STEP_PENALTY -1 + REGRESSION_PENALTY -2`) |
 | Collision with obstacle or shelf | -10 |
 | Collision with grid boundary | -10 |
 | WAIT | -2 |

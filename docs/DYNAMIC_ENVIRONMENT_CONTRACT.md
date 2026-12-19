@@ -4,7 +4,7 @@ Single source of truth for the dynamic warehouse. Person 3 (RL) and Person 4 (GU
 All values live in `environment/config.py`. Positions are `(x, y)`; the grid is indexed `grid[y, x]`.
 
 ## 1. Person 1 core (unchanged)
-12x12 grid, start `(0,0)`, goal `(11,11)`, 27 static obstacles, 6 shelves, `MAX_STEPS = 200`.
+12x12 grid, start `(0,0)`, goal `(11,11)`, 42 static obstacles (including top/left perimeter barriers), 6 shelves, `MAX_STEPS = 200`.
 Actions: UP 0, DOWN 1, LEFT 2, RIGHT 3, WAIT 4, RECHARGE 5 (IDs unchanged).
 API: `state = env.reset()`, `next_state, reward, done, info = env.step(action)`. Stepping after `done` raises `RuntimeError`; invalid action IDs raise `ValueError`.
 
@@ -45,14 +45,15 @@ Each step, after expiry, a new blockage appears with probability `TEMP_BLOCKAGE_
 ## 7. State (`WarehouseState`)
 Fields: `robot_position, goal_position, grid, battery_level, moving_obstacles (frozenset), temporary_blockages (frozenset), charging_station, other_robots (frozenset)`. The first three keep their original meaning; the others have defaults so old constructors still work.
 `state.grid` is a copy of the static grid with dynamic cells overlaid: 5 = charging station, 6 = moving obstacle, 7 = temporary blockage (0-4 as before).
-`to_key(battery_bucket_size=1)` returns `(robot, goal, battery, sorted moving obstacles, sorted blockages)`; a 6th element with the other robots' cells is appended only when other robots exist.
+`to_key(battery_bucket_size=1)` returns a 6-tuple `(robot, goal, battery, sorted moving obstacles, sorted blockages, moving_obstacle_indices)`; a 7th element with the other robots' cells is appended only when other robots exist.
 **Person 1's key `(x, y)` was replaced by this one** (two states with the same position but different battery/obstacles are now different). The Q-table gets large; use `battery_bucket_size=10` (or similar) if training is slow. The old `models/q_learning.pkl` was trained on the old key and should be retrained.
 
 ## 8. Rewards
 | Event | Reward | Source |
 |---|---:|---|
 | Reach goal | +100 | P1 `GOAL_REWARD` |
-| Valid move (efficiency pressure) | -1 | P1 `STEP_PENALTY` |
+| Valid move (toward goal / Manhattan progress) | +1 (`STEP_PENALTY -1 + PROGRESS_REWARD +2`) | `reward.py` |
+| Valid move (away from goal / Manhattan regression) | -3 (`STEP_PENALTY -1 + REGRESSION_PENALTY -2`) | `reward.py` |
 | Hit static obstacle/shelf | -10 | P1 `OBSTACLE_PENALTY` |
 | Hit grid boundary | -10 | P1 `BOUNDARY_PENALTY` |
 | WAIT | -2 | P1 `WAIT_PENALTY` |
