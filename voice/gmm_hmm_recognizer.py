@@ -88,7 +88,7 @@ class GaussianMixtureEmission:
 class LeftToRightGMMHMM:
     """Continuous-observation Left-to-Right (Bakis) GMM-HMM trained via Baum-Welch EM."""
 
-    def __init__(self, n_states=5, n_mixtures=2, n_iter=12, min_var=1e-2, seed=42):
+    def __init__(self, n_states=5, n_mixtures=2, n_iter=12, min_var=0.25, seed=42):
         self.n_states = int(n_states)
         self.n_mixtures = int(n_mixtures)
         self.n_iter = int(n_iter)
@@ -288,7 +288,9 @@ class GMMHMMCommandRecognizer:
         n_iter=12,
         n_mfcc=13,
         sample_rate=DEFAULT_SAMPLE_RATE,
-        rejection_std_factor=3.0,
+        min_var=0.25,
+        rejection_std_factor=3.5,
+        threshold_floor=20.0,
         min_margin=0.5,
         min_energy_rms=0.005,
         seed=42,
@@ -297,7 +299,9 @@ class GMMHMMCommandRecognizer:
         self.n_mixtures = int(n_mixtures)
         self.n_iter = int(n_iter)
         self.sample_rate = int(sample_rate)
+        self.min_var = float(min_var)
         self.rejection_std_factor = float(rejection_std_factor)
+        self.threshold_floor = float(threshold_floor)
         self.min_margin = float(min_margin)
         self.min_energy_rms = float(min_energy_rms)
         self.seed = int(seed)
@@ -326,6 +330,7 @@ class GMMHMMCommandRecognizer:
                 n_states=self.n_states,
                 n_mixtures=self.n_mixtures,
                 n_iter=self.n_iter,
+                min_var=self.min_var,
                 seed=self.seed + idx * 13,
             )
             hmm.fit(feature_seqs)
@@ -334,7 +339,9 @@ class GMMHMMCommandRecognizer:
             train_scores = np.array([hmm.normalized_score(seq) for seq in feature_seqs], dtype=float)
             mean_s = float(np.mean(train_scores))
             std_s = max(float(np.std(train_scores)), 2.5)
-            self.class_thresholds[command] = mean_s - max(self.rejection_std_factor * std_s, 10.0)
+            self.class_thresholds[command] = mean_s - max(
+                self.rejection_std_factor * std_s, self.threshold_floor
+            )
 
         return self
 
