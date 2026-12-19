@@ -61,15 +61,16 @@ class VoiceCommandHandler:
     def register_callbacks(self, **callbacks):
         self.callbacks.update(callbacks)
 
-    def process_audio(self, signal, sample_rate=DEFAULT_SAMPLE_RATE):
-        """Recognize an audio signal via MFCC + GMM-HMM and execute the mapped simulation action."""
+    def recognize_audio_only(self, signal, sample_rate=DEFAULT_SAMPLE_RATE):
+        """Recognize an audio signal via MFCC + GMM-HMM without executing GUI/env callbacks."""
         if self.recognizer is None:
             raise RuntimeError("No trained GMM-HMM voice recognizer is loaded")
+        return self.recognizer.recognize_audio(signal, sample_rate=sample_rate, reject_unknown=True)
 
-        result = self.recognizer.recognize_audio(signal, sample_rate=sample_rate, reject_unknown=True)
+    def execute_recognized_result(self, result: dict):
+        """Execute callbacks for a pre-recognized MFCC + GMM-HMM result (call on GUI main thread)."""
         command = result["command"]
         recognized = bool(result["recognized"])
-
         execution = self.execute_command(command, recognized=recognized)
         record = {
             "command": command,
@@ -84,13 +85,23 @@ class VoiceCommandHandler:
         self.command_history.append(record)
         return record
 
+    def process_audio(self, signal, sample_rate=DEFAULT_SAMPLE_RATE):
+        """Recognize an audio signal via MFCC + GMM-HMM and execute the mapped simulation action."""
+        result = self.recognize_audio_only(signal, sample_rate=sample_rate)
+        return self.execute_recognized_result(result)
+
     def process_wav_file(self, wav_path):
         """Load a WAV audio sample, classify with MFCC + GMM-HMM, and execute."""
         signal, sr = load_wav(wav_path, target_sr=DEFAULT_SAMPLE_RATE)
         return self.process_audio(signal, sample_rate=sr)
 
-    def listen_once_async(self, duration=1.2, on_result=None, on_error=None):
-        """Capture one microphone command on a background thread so GUI/simulation never blocks."""
+    def listen_once_async(self, duration=1.2, on_result=None, on_error=None, execute_on_worker=True):
+        """Capture one microphone command on a background thread so GUI/simulation never blocks.
+
+        GUI callers should pass `execute_on_worker=False` and invoke
+        `execute_recognized_result(result)` on the Qt main thread inside `on_result`
+        so PySide6 widgets are never mutated from a worker thread.
+        """
         if self._listen_thread is not None and self._listen_thread.is_alive():
             return False
 
@@ -101,7 +112,11 @@ class VoiceCommandHandler:
                         "No microphone input device detected. Use sample WAV voice command playback instead."
                     )
                 signal, sr = record_microphone(duration=duration, sample_rate=DEFAULT_SAMPLE_RATE)
-                result = self.process_audio(signal, sample_rate=sr)
+                if execute_on_worker:
+                    result = self.process_audio(signal, sample_rate=sr)
+                else:
+                    result = self.recognize_audio_only(signal, sample_rate=sr)
+                    result["_pending_execution"] = True
                 if callable(on_result):
                     on_result(result)
             except Exception as exc:

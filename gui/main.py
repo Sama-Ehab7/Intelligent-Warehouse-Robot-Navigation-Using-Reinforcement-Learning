@@ -709,6 +709,7 @@ class WarehouseApp(QMainWindow):
             duration=2.2,
             on_result=lambda res: self.voice_controls.voice_result_received.emit(res),
             on_error=lambda err: self.voice_controls.voice_error_received.emit(err),
+            execute_on_worker=False,
         )
         if not started:
             self.voice_controls.set_status_message("Voice: Already listening...")
@@ -721,6 +722,8 @@ class WarehouseApp(QMainWindow):
             self._on_voice_error(str(exc))
 
     def _on_voice_result(self, result: dict):
+        if result.get("_pending_execution"):
+            result = self.voice_handler.execute_recognized_result(result)
         cmd = result.get("command", "unknown")
         score = result.get("score")
         score_str = f"{score:.1f}" if isinstance(score, (int, float)) and score > -1e9 else "N/A"
