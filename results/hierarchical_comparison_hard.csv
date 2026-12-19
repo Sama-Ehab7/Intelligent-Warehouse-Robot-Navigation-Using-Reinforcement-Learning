@@ -1,0 +1,5 @@
+agent,average_reward,success_rate,average_steps,avg_subgoal_switches,difficulty,episodes,seed
+Hierarchical RL (2-Level Options),121.0,1.0,22,2,hard,50,100
+Flat Q-Learning,-162.74,0.28,60.98,0.0,hard,50,100
+Flat SARSA,-113.26,0.42,55.94,0.0,hard,50,100
+Flat Expected SARSA,-119.5,0.4,57.16,0.0,hard,50,100

@@ -1,0 +1,2 @@
+agent,average_team_reward,robot_0_avg_reward,robot_1_avg_reward,team_success_rate,robot_0_success_rate,robot_1_success_rate,average_steps,average_robot_collisions,difficulty,episodes,seed
+"Multi-Agent IQL (cooperative, 2 robots)",343.44,174.26,169.18,1.0,1.0,1.0,25.48,0,medium,50,100

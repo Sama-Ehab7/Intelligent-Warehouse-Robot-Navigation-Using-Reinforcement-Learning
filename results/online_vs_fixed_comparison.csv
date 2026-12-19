@@ -1,0 +1,3 @@
+agent,pre_avg_reward,pre_success_rate,pre_avg_steps,post_early_avg_reward,post_early_success_rate,post_late_avg_reward,post_late_success_rate,post_late_avg_steps,post_overall_avg_reward,post_overall_success_rate,adaptation_episode_60pct,updates_applied,q_table_growth
+Online RL Agent,107.95,1.0,26.55,15.27,0.8667,113.17,1.0,25.87,85.21,0.9667,15,4938,1665
+Fixed Policy Agent,107.95,1.0,26.55,-537.3,0.0667,-561.7,0.0667,115.77,-552.21,0.0667,,0,0
