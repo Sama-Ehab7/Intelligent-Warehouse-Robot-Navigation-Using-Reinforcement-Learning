@@ -38,9 +38,10 @@ def test_goal_termination_reason():
 
 def test_battery_depletion_terminates_with_penalty():
     env = quiet_env(enable_dynamics=False); env.battery.level = 1
-    _, reward, done, info = env.step(Action.RIGHT)
+    _, reward, done, info = env.step(Action.DOWN)
     assert done and info['termination_reason'] == 'battery_depleted'
-    assert reward == config.STEP_PENALTY + config.BATTERY_DEPLETED_PENALTY
+    # Valid progress move (+1) + battery depleted penalty (-50) = -49
+    assert reward == (config.STEP_PENALTY + 2) + config.BATTERY_DEPLETED_PENALTY
     assert info['battery_level'] == 0
 
 
@@ -162,9 +163,9 @@ def test_q_learning_agent_runs_on_new_state():
 # ----- multi-agent preparation -----
 def test_other_robot_blocks_this_robot():
     env = quiet_env(enable_dynamics=False)
-    env.set_other_robot_positions([(1, 0)])
-    assert (1, 0) in env._get_state().other_robots and len(env._get_state().to_key()) == 6
-    ns, reward, _, info = env.step(Action.RIGHT)
+    env.set_other_robot_positions([(0, 1)])
+    assert (0, 1) in env._get_state().other_robots and len(env._get_state().to_key()) == 7
+    ns, reward, _, info = env.step(Action.DOWN)
     assert ns.robot_position == (0, 0) and info['collision'] == 'robot'
     assert reward == config.ROBOT_COLLISION_PENALTY
 
@@ -172,7 +173,7 @@ def test_other_robot_blocks_this_robot():
 def test_other_robot_hooks_validate_input():
     env = quiet_env()
     with pytest.raises(ValueError): env.set_other_robot_positions([(0, 0)])   # same cell
-    with pytest.raises(ValueError): env.set_other_robot_positions([(1, 2)])   # obstacle
+    with pytest.raises(ValueError): env.set_other_robot_positions([(1, 0)])   # obstacle
 
 
 def test_resolve_robot_moves_prevents_overlap_and_swap():

@@ -57,9 +57,9 @@ def test_env_blockages_avoid_all_protected_cells():
 
 def test_robot_cannot_enter_blocked_cell_and_state_shows_it():
     env = WarehouseEnv(enable_dynamics=False); env.reset()
-    env.blockage_manager.blockages[(1, 0)] = 5
-    assert (1, 0) in env._get_state().temporary_blockages
-    assert env._get_state().grid[0, 1] == 7
-    next_state, reward, _, info = env.step(Action.RIGHT)
+    env.blockage_manager.blockages[(0, 1)] = 5
+    assert (0, 1) in env._get_state().temporary_blockages
+    assert env._get_state().grid[1, 0] == 7
+    next_state, reward, _, info = env.step(Action.DOWN)
     assert next_state.robot_position == (0, 0)
     assert reward == -10 and info['collision'] == 'blockage'

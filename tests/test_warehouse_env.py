@@ -42,23 +42,24 @@ def test_step_returns_four_values(env):
 
 
 def test_normal_movement(env):
-    next_state, reward, done, info = env.step(Action.RIGHT)
+    next_state, reward, done, info = env.step(Action.DOWN)
 
-    assert next_state.robot_position == (1, 0)
-    assert reward == -1
+    assert next_state.robot_position == (0, 1)
+    assert reward == 1  # STEP_PENALTY (-1) + PROGRESS_REWARD (+2)
     assert done is False
     assert info["moved"] is True
 
 
 def test_obstacle_collision(env):
-    env.robot_position = (0, 2)
+    env.robot_position = (0, 0)
 
     next_state, reward, done, info = env.step(Action.RIGHT)
 
-    assert next_state.robot_position == (0, 2)
+    assert next_state.robot_position == (0, 0)
     assert reward == -10
     assert done is False
     assert info["moved"] is False
+    assert info["static_collision"] is True
 
 
 def test_boundary_collision(env):

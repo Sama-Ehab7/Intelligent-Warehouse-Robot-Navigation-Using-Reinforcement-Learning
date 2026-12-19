@@ -86,3 +86,6 @@ def test_env_moves_between_levels_based_on_performance():
     for _ in range(4): episode(False)    # Hard -> Medium -> Easy
     env.reset()
     assert env.current_difficulty == 0
+    assert len(env.difficulty_controller.transition_history) == 4
+    assert env.difficulty_controller.transition_history[0]["to_name"] == "medium"
+    assert env.difficulty_controller.transition_history[-1]["to_name"] == "easy"

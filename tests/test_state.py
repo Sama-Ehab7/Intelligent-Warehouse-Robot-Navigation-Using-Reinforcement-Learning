@@ -87,8 +87,8 @@ def test_get_grid_returns_copy():
 def test_state_to_key():
     state = create_state()
 
-    # Person 2: the key also holds goal, battery, moving obstacles and blockages.
-    assert state.to_key() == ((0, 0), (11, 11), 100, (), ())
+    # Includes goal, battery, moving obstacles, blockages, and moving obstacle indices.
+    assert state.to_key() == ((0, 0), (11, 11), 100, (), (), ())
 
 
 def test_state_key_is_hashable():

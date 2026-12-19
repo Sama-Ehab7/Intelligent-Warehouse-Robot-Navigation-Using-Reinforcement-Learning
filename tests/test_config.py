@@ -27,8 +27,8 @@ def test_max_steps_configuration():
 
 
 def test_obstacles_configuration():
-    assert len(STATIC_OBSTACLES) == 27
-    assert len(set(STATIC_OBSTACLES)) == 27
+    assert len(STATIC_OBSTACLES) == 42
+    assert len(set(STATIC_OBSTACLES)) == 42
 
 
 def test_obstacles_inside_grid():

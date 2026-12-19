@@ -57,21 +57,21 @@ def test_default_obstacles_never_enter_forbidden_cells():
 
 
 def test_robot_cannot_enter_moving_obstacle_cell():
-    env = WarehouseEnv(moving_obstacles=[[(1, 0), (1, 0)]], enable_dynamics=True)
+    env = WarehouseEnv(moving_obstacles=[[(0, 1), (0, 1)]], enable_dynamics=True)
     env.blockage_manager.probability = 0
     env.reset()
-    next_state, reward, done, info = env.step(Action.RIGHT)
+    next_state, reward, done, info = env.step(Action.DOWN)
     assert next_state.robot_position == (0, 0)
     assert reward == -10 and info['collision'] == 'moving_obstacle'
 
 
 def test_obstacle_does_not_move_onto_robot():
-    env = WarehouseEnv(moving_obstacles=[[(2, 0), (1, 0)]])
+    env = WarehouseEnv(moving_obstacles=[[(1, 1), (0, 1)]])
     env.blockage_manager.probability = 0
     env.reset()
-    env.step(Action.RIGHT)                       # robot -> (1, 0); obstacle at (2, 0) wants (1, 0)
-    assert env.robot_position == (1, 0)
-    assert env.moving_obstacles.get_positions() == {(2, 0)}
+    env.step(Action.DOWN)                        # robot -> (0, 1); obstacle at (1, 1) wants (0, 1)
+    assert env.robot_position == (0, 1)
+    assert env.moving_obstacles.get_positions() == {(1, 1)}
 
 
 def test_state_shows_moving_obstacles():

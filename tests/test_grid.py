@@ -22,7 +22,8 @@ def test_goal_position():
 
 def test_static_obstacles():
     grid = WarehouseGrid()
-    assert grid.is_obstacle((2, 2))
+    assert grid.is_obstacle((1, 0))
+    assert grid.is_obstacle((5, 2))
     assert grid.is_obstacle((9, 2))
 
 
@@ -33,7 +34,8 @@ def test_empty_cell():
 
 def test_obstacle_is_not_walkable():
     grid = WarehouseGrid()
-    assert not grid.is_walkable((2, 2))
+    assert not grid.is_walkable((1, 0))
+    assert not grid.is_walkable((5, 2))
 
 
 def test_outside_grid():

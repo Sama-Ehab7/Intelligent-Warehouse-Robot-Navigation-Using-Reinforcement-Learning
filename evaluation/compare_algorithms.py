@@ -79,15 +79,15 @@ def main(argv=None):
 
     parser.add_argument(
         "--q-learning-model",
-        default="models/q_learning.pkl",
+        default=None,
     )
     parser.add_argument(
         "--sarsa-model",
-        default="models/sarsa.pkl",
+        default=None,
     )
     parser.add_argument(
         "--expected-sarsa-model",
-        default="models/expected_sarsa.pkl",
+        default=None,
     )
     parser.add_argument(
         "--output",
@@ -95,6 +95,19 @@ def main(argv=None):
     )
 
     args = parser.parse_args(argv)
+
+    def _resolve_model(explicit_path, prefix):
+        if explicit_path is not None:
+            return explicit_path
+        candidates = [
+            f"models/{prefix}_{args.difficulty}.pkl",
+            f"models/{prefix}_hard_tuned.pkl" if args.difficulty == "hard" else None,
+            f"models/{prefix}.pkl",
+        ]
+        for candidate in candidates:
+            if candidate and Path(candidate).is_file() and Path(candidate).stat().st_size > 0:
+                return candidate
+        return f"models/{prefix}_{args.difficulty}.pkl"
 
     from agents.q_learning import QLearningAgent
     from agents.sarsa import SARSAAgent
@@ -104,11 +117,11 @@ def main(argv=None):
     unavailable = []
 
     model_loaders = [
-        ("Q-Learning", args.q_learning_model, QLearningAgent.load),
-        ("SARSA", args.sarsa_model, SARSAAgent.load),
+        ("Q-Learning", _resolve_model(args.q_learning_model, "q_learning"), QLearningAgent.load),
+        ("SARSA", _resolve_model(args.sarsa_model, "sarsa"), SARSAAgent.load),
         (
             "Expected SARSA",
-            args.expected_sarsa_model,
+            _resolve_model(args.expected_sarsa_model, "expected_sarsa"),
             ExpectedSARSAAgent.load,
         ),
     ]

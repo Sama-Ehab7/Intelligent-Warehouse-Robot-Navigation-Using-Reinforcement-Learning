@@ -10,8 +10,9 @@ from environment.warehouse_env import WarehouseEnv
 
 def train_sarsa(episodes=5000, learning_rate=0.1, discount_factor=0.95,
                 epsilon=1.0, epsilon_decay=0.995, min_epsilon=0.01,
-                seed=None, difficulty="medium", max_steps=200,
-                model_path="models/sarsa.pkl", log_path="logs/sarsa.csv"):
+                seed=None, difficulty="medium", adaptive_difficulty=False,
+                max_steps=200, model_path="models/sarsa.pkl",
+                log_path="logs/sarsa.csv"):
     """Train SARSA and save model/log using exclusive-create semantics."""
     if episodes <= 0:
         raise ValueError("episodes must be positive")
@@ -22,7 +23,12 @@ def train_sarsa(episodes=5000, learning_rate=0.1, discount_factor=0.95,
         raise FileExistsError(f"Refusing to overwrite existing training log: {log_destination}")
     model_destination.parent.mkdir(parents=True, exist_ok=True)
     log_destination.parent.mkdir(parents=True, exist_ok=True)
-    env = WarehouseEnv(difficulty=difficulty, max_steps=max_steps, seed=seed)
+    env = WarehouseEnv(
+        difficulty=difficulty,
+        adaptive_difficulty=adaptive_difficulty,
+        max_steps=max_steps,
+        seed=seed,
+    )
     agent = SARSAAgent(learning_rate, discount_factor, epsilon,
                        epsilon_decay, min_epsilon, seed=seed)
     records = []
@@ -72,6 +78,7 @@ def main(argv=None):
     parser.add_argument("--min-epsilon", type=float, default=0.01)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--difficulty", choices=("easy", "medium", "hard"), default="medium")
+    parser.add_argument("--adaptive-difficulty", action="store_true")
     parser.add_argument("--max-steps", type=int, default=200)
     parser.add_argument("--model-path", default="models/sarsa.pkl")
     parser.add_argument("--log-path", default="logs/sarsa.csv")
@@ -80,7 +87,8 @@ def main(argv=None):
         episodes=args.episodes, learning_rate=args.learning_rate,
         discount_factor=args.discount_factor, epsilon=args.epsilon,
         epsilon_decay=args.epsilon_decay, min_epsilon=args.min_epsilon,
-        seed=args.seed, difficulty=args.difficulty, max_steps=args.max_steps,
+        seed=args.seed, difficulty=args.difficulty,
+        adaptive_difficulty=args.adaptive_difficulty, max_steps=args.max_steps,
         model_path=args.model_path, log_path=args.log_path,
     )
     print(f"Completed {len(records)} episodes; saved {len(agent.q_table)} states.")

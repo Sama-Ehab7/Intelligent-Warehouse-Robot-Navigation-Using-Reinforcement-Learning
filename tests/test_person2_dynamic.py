@@ -16,7 +16,7 @@ def test_charging_only_at_station():
 
 def test_state_key_contains_dynamic_fields():
     env=WarehouseEnv(enable_dynamics=False); s=env.reset()
-    assert len(s.to_key()) == 5
+    assert len(s.to_key()) == 6
 
 def test_env_api_and_battery_integration():
     env=WarehouseEnv(enable_dynamics=False); s=env.reset()

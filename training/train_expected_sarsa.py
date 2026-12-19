@@ -18,6 +18,7 @@ def train_expected_sarsa(
     min_epsilon=0.01,
     seed=None,
     difficulty="medium",
+    adaptive_difficulty=False,
     max_steps=200,
     model_path="models/expected_sarsa.pkl",
     log_path="logs/expected_sarsa.csv",
@@ -42,6 +43,7 @@ def train_expected_sarsa(
 
     env = WarehouseEnv(
         difficulty=difficulty,
+        adaptive_difficulty=adaptive_difficulty,
         max_steps=max_steps,
         seed=seed,
     )
@@ -84,15 +86,19 @@ def train_expected_sarsa(
 
         results.append({
             "episode": episode,
-            "reward": total_reward,
+            "total_reward": float(total_reward),
             "steps": steps,
             "success": int(
                 getattr(env.termination_reason, "name", "")
                 == "GOAL_REACHED"
             ),
             "epsilon": agent.epsilon,
-            "battery": env.battery.level,
-            "terminal_reason": str(env.termination_reason),
+            "battery_level": env.battery.level,
+            "terminal_reason": (
+                env.termination_reason.value
+                if env.termination_reason is not None
+                else None
+            ),
             "difficulty": difficulty,
         })
 
@@ -100,11 +106,11 @@ def train_expected_sarsa(
 
     fieldnames = [
         "episode",
-        "reward",
+        "total_reward",
         "steps",
         "success",
         "epsilon",
-        "battery",
+        "battery_level",
         "terminal_reason",
         "difficulty",
     ]
@@ -134,7 +140,8 @@ def main():
     parser.add_argument("--epsilon-decay", type=float, default=0.995)
     parser.add_argument("--min-epsilon", type=float, default=0.01)
     parser.add_argument("--seed", type=int, default=None)
-    parser.add_argument("--difficulty", default="medium")
+    parser.add_argument("--difficulty", choices=("easy", "medium", "hard"), default="medium")
+    parser.add_argument("--adaptive-difficulty", action="store_true")
     parser.add_argument("--max-steps", type=int, default=200)
     parser.add_argument(
         "--model-path",
@@ -156,6 +163,7 @@ def main():
         min_epsilon=args.min_epsilon,
         seed=args.seed,
         difficulty=args.difficulty,
+        adaptive_difficulty=args.adaptive_difficulty,
         max_steps=args.max_steps,
         model_path=args.model_path,
         log_path=args.log_path,

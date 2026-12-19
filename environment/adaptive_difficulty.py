@@ -56,11 +56,19 @@ class AdaptiveDifficultyController:
         self.initial_level = initial_level
         self.level = initial_level
         self.rewards, self.successes = [], []
+        self.episode_count = 0
+        self.history = []
 
     def reset(self):
         self.level = self.initial_level
         self.rewards.clear()
         self.successes.clear()
+        self.episode_count = 0
+        self.history.clear()
+
+    @property
+    def transition_history(self):
+        return list(self.history)
 
     @property
     def level_name(self):
@@ -68,6 +76,7 @@ class AdaptiveDifficultyController:
 
     def record_episode(self, total_reward, success):
         """Store one finished episode and (if the window is full) adapt. Returns the level."""
+        self.episode_count += 1
         self.rewards.append(float(total_reward))
         self.successes.append(bool(success))
         self.rewards = self.rewards[-self.window_size:]
@@ -81,7 +90,17 @@ class AdaptiveDifficultyController:
         elif rate < self.low_success_threshold or avg < self.reward_down_threshold:
             new_level = max(self.min_level, self.level - 1)
         if new_level != self.level:
+            old_level = self.level
             self.level = new_level
+            self.history.append({
+                "episode": self.episode_count,
+                "from_level": old_level,
+                "to_level": new_level,
+                "from_name": DIFFICULTY_LEVELS[old_level]["name"],
+                "to_name": DIFFICULTY_LEVELS[new_level]["name"],
+                "average_reward": avg,
+                "success_rate": rate,
+            })
             # judge the new level only on new episodes
             self.rewards.clear()
             self.successes.clear()

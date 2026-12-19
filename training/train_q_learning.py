@@ -18,6 +18,7 @@ def train_q_learning(
     min_epsilon=0.01,
     seed=None,
     difficulty="medium",
+    adaptive_difficulty=False,
     max_steps=200,
     model_path="models/q_learning.pkl",
     log_path="logs/q_learning.csv",
@@ -45,6 +46,7 @@ def train_q_learning(
 
     env = WarehouseEnv(
         difficulty=difficulty,
+        adaptive_difficulty=adaptive_difficulty,
         max_steps=max_steps,
         seed=seed,
     )
@@ -55,6 +57,7 @@ def train_q_learning(
         epsilon=epsilon,
         epsilon_decay=epsilon_decay,
         min_epsilon=min_epsilon,
+        seed=seed,
     )
 
     records = []
@@ -126,6 +129,11 @@ def main(argv=None):
         choices=("easy", "medium", "hard"),
         default="medium",
     )
+    parser.add_argument(
+        "--adaptive-difficulty",
+        action="store_true",
+        help="Enable automatic performance-based difficulty adaptation",
+    )
     parser.add_argument("--max-steps", type=int, default=200)
     parser.add_argument(
         "--model-path",
@@ -147,6 +155,7 @@ def main(argv=None):
         min_epsilon=args.min_epsilon,
         seed=args.seed,
         difficulty=args.difficulty,
+        adaptive_difficulty=args.adaptive_difficulty,
         max_steps=args.max_steps,
         model_path=args.model_path,
         log_path=args.log_path,

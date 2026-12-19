@@ -20,16 +20,24 @@ def test_goal_reward(grid):
 
 
 def test_normal_step_penalty(grid):
-    reward = calculate_reward(
-        (0, 0), (1, 0), Action.RIGHT,
+    # Moving closer to goal: STEP_PENALTY (-1) + PROGRESS_REWARD (+2) = +1
+    progress_reward = calculate_reward(
+        (0, 0), (0, 1), Action.DOWN,
         (11, 11), grid
     )
-    assert reward == -1
+    assert progress_reward == 1
+
+    # Moving away from goal: STEP_PENALTY (-1) + REGRESSION_PENALTY (-2) = -3
+    regression_reward = calculate_reward(
+        (0, 1), (0, 0), Action.UP,
+        (11, 11), grid
+    )
+    assert regression_reward == -3
 
 
 def test_obstacle_penalty(grid):
     reward = calculate_reward(
-        (0, 2), (0, 2), Action.RIGHT,
+        (0, 0), (0, 0), Action.RIGHT,
         (11, 11), grid
     )
     assert reward == -10

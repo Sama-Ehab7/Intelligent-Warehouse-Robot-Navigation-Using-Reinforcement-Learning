@@ -226,6 +226,8 @@ class WarehouseEnv:
         self.blockage_manager.probability = settings["blockage_probability"]
         self.blockage_manager.duration = settings["blockage_duration"]
         self.battery.max_battery = settings["max_battery"]
+        if getattr(self, "step_count", 0) == 0:
+            self.battery.reset()
 
         self.current_difficulty = level_from_name(level)
 
@@ -471,6 +473,11 @@ class WarehouseEnv:
                 else None
             ),
             "collision": collision,
+            "static_collision": (
+                action not in (Action.WAIT, Action.RECHARGE)
+                and self.robot_position == current_position
+                and collision is None
+            ),
             "battery_level": self.battery.level,
             "moving_obstacles": sorted(self.moving_obstacles.get_positions()),
             "temporary_blockages": sorted(self.blockage_manager.get_positions()),
@@ -480,7 +487,7 @@ class WarehouseEnv:
             "difficulty_level": (
                 self.current_difficulty
                 if self.current_difficulty is not None
-                else 0
+                else 1
             ),
             "next_difficulty_level": (
                 controller.level if controller is not None else None

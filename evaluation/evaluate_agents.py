@@ -32,6 +32,11 @@ def evaluate_agent(agent, env, episodes=20, seed=None, max_steps=None):
     original_rng_state = (
         blockage_rng.getstate() if blockage_rng is not None else None
     )
+    controller = getattr(env, "difficulty_controller", None)
+    original_controller_state = (
+        copy.deepcopy(controller.__dict__) if controller is not None else None
+    )
+    original_current_difficulty = getattr(env, "current_difficulty", None)
 
     limit = max_steps if max_steps is not None else getattr(env, "max_steps", 200)
 
@@ -114,6 +119,12 @@ def evaluate_agent(agent, env, episodes=20, seed=None, max_steps=None):
 
         if original_rng_state is not None:
             blockage_rng.setstate(original_rng_state)
+
+        if original_controller_state is not None and controller is not None:
+            controller.__dict__.clear()
+            controller.__dict__.update(original_controller_state)
+            if hasattr(env, "_apply_difficulty") and original_current_difficulty is not None:
+                env._apply_difficulty(original_current_difficulty)
 
     from evaluation.metrics import summarize_episodes
 
