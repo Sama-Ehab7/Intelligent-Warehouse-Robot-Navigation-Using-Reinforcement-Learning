@@ -10,34 +10,32 @@ from PySide6.QtWidgets import (
 )
 
 
+from gui.theme import GLASS_CARD_QSS
+
+
 class StatusPanel(QFrame):
 
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        self.setStyleSheet("""
-            QFrame {
-                background-color: #26382B;
-                border: 1px solid #455B45;
-                border-radius: 12px;
-            }
-
+        self.setStyleSheet(GLASS_CARD_QSS + """
             QLabel {
-                color: #E8EBDD;
+                color: #EDE9FE;
                 border: none;
                 background: transparent;
             }
         """)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 12, 16, 12)
-        layout.setSpacing(8)
+        layout.setContentsMargins(15, 10, 15, 10)
+        layout.setSpacing(5)
 
         title = QLabel("ROBOT STATUS")
         title.setStyleSheet("""
-            color: #B8CE9A;
-            font-size: 12px;
+            color: #C4B5FD;
+            font-size: 11px;
             font-weight: bold;
+            letter-spacing: 1.4px;
         """)
         layout.addWidget(title)
 
@@ -54,15 +52,16 @@ class StatusPanel(QFrame):
 
         battery_label = QLabel("BATTERY")
         battery_label.setStyleSheet("""
-            color: #A2B09F;
-            font-size: 11px;
+            color: #A59AC8;
+            font-size: 10px;
             font-weight: bold;
+            letter-spacing: 1px;
         """)
 
         self.battery_text = QLabel("--")
         self.battery_text.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.battery_text.setStyleSheet("""
-            color: #E8EBDD;
+            color: #F5F3FF;
             font-size: 11px;
             font-weight: bold;
         """)
@@ -75,17 +74,17 @@ class StatusPanel(QFrame):
         self.battery_bar = QProgressBar()
         self.battery_bar.setRange(0, 100)
         self.battery_bar.setTextVisible(False)
-        self.battery_bar.setFixedHeight(9)
+        self.battery_bar.setFixedHeight(10)
         layout.addWidget(self.battery_bar)
 
     def _add_row(self, layout, label, initial):
         row = QHBoxLayout()
 
         name = QLabel(label)
-        name.setStyleSheet("color: #A2B09F; font-size: 11px;")
+        name.setStyleSheet("color: #A59AC8; font-size: 11px;")
 
         value = QLabel(initial)
-        value.setStyleSheet("color: #F0F1E5; font-size: 11px; font-weight: bold;")
+        value.setStyleSheet("color: #F5F3FF; font-size: 11px; font-weight: bold;")
         value.setAlignment(Qt.AlignmentFlag.AlignRight)
 
         row.addWidget(name)
@@ -121,20 +120,20 @@ class StatusPanel(QFrame):
         self.battery_bar.setValue(max(0, min(100, percentage)))
 
         if percentage <= 20:
-            color = "#C77B70"
+            chunk_grad = "qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #E11D48, stop:1 #FB7185)"
         elif percentage <= 50:
-            color = "#D2B875"
+            chunk_grad = "qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #D97706, stop:1 #FBBF24)"
         else:
-            color = "#A9C58C"
+            chunk_grad = "qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #7C3AED, stop:0.6 #A855F7, stop:1 #E879F9)"
 
         self.battery_bar.setStyleSheet(f"""
             QProgressBar {{
-                background-color: #1B2920;
-                border: none;
-                border-radius: 4px;
+                background-color: rgba(12, 9, 26, 215);
+                border: 1px solid rgba(167, 139, 250, 72);
+                border-radius: 5px;
             }}
             QProgressBar::chunk {{
-                background-color: {color};
+                background: {chunk_grad};
                 border-radius: 4px;
             }}
         """)
@@ -143,4 +142,4 @@ class StatusPanel(QFrame):
             self.status.setText(str(status_text))
         else:
             self.status.setText("Completed" if env.done else "Running")
-        self.status.setStyleSheet("color: #B8CE9A; font-size: 11px; font-weight: bold;")
+        self.status.setStyleSheet("color: #C4B5FD; font-size: 11px; font-weight: bold;")

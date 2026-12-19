@@ -13,6 +13,9 @@ from PySide6.QtWidgets import (
 )
 
 
+from gui.theme import GLASS_BUTTON_QSS, GLASS_CARD_QSS, GLASS_COMBO_QSS, PRIMARY_GLOW_BUTTON_QSS
+
+
 class VoiceControls(QFrame):
     """Interactive PySide6 panel for two-way MFCC + GMM-HMM voice interaction."""
 
@@ -28,52 +31,26 @@ class VoiceControls(QFrame):
         self.voice_enabled = False
         self.project_root = Path(__file__).resolve().parents[1]
 
-        self.setStyleSheet("""
-            QFrame {
-                background-color: #26382B;
-                border: 1px solid #455B45;
-                border-radius: 10px;
-            }
+        self.setStyleSheet(GLASS_CARD_QSS + GLASS_COMBO_QSS + GLASS_BUTTON_QSS + """
             QLabel {
-                color: #E8EBDD;
+                color: #EDE9FE;
                 border: none;
                 background: transparent;
-            }
-            QComboBox {
-                background-color: #354A38;
-                color: #F0F1E5;
-                border: 1px solid #61785A;
-                border-radius: 6px;
-                padding: 5px 8px;
-                font-size: 11px;
-            }
-            QPushButton {
-                background-color: #35483A;
-                color: #E8EBDD;
-                border: 1px solid #536B51;
-                border-radius: 6px;
-                padding: 6px 10px;
-                font-size: 11px;
-                font-weight: 600;
-            }
-            QPushButton:hover {
-                background-color: #49634A;
-                border-color: #B8CE9A;
             }
         """)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 10, 14, 10)
-        layout.setSpacing(7)
+        layout.setContentsMargins(15, 10, 15, 10)
+        layout.setSpacing(6)
 
         header = QHBoxLayout()
         title = QLabel("VOICE INTERACTION (MFCC + GMM-HMM)")
-        title.setStyleSheet("color: #B8CE9A; font-size: 11px; font-weight: bold;")
+        title.setStyleSheet("color: #C4B5FD; font-size: 11px; font-weight: bold; letter-spacing: 1.2px;")
         header.addWidget(title)
         layout.addLayout(header)
 
         btn_row = QHBoxLayout()
-        btn_row.setSpacing(6)
+        btn_row.setSpacing(7)
 
         self.toggle_button = QPushButton("ENABLE VOICE")
         self.toggle_button.clicked.connect(self._toggle_voice)
@@ -87,7 +64,7 @@ class VoiceControls(QFrame):
         layout.addLayout(btn_row)
 
         sample_row = QHBoxLayout()
-        sample_row.setSpacing(6)
+        sample_row.setSpacing(7)
 
         self.sample_combo = QComboBox()
         self._populate_sample_wavs()
@@ -101,7 +78,7 @@ class VoiceControls(QFrame):
 
         self.status_label = QLabel("Voice: Disabled")
         self.status_label.setWordWrap(True)
-        self.status_label.setStyleSheet("color: #A2B09F; font-size: 10px;")
+        self.status_label.setStyleSheet("color: #A59AC8; font-size: 10px;")
         layout.addWidget(self.status_label)
 
     def _populate_sample_wavs(self):
@@ -124,6 +101,7 @@ class VoiceControls(QFrame):
         self.voice_enabled = bool(enabled)
         self.listen_button.setEnabled(self.voice_enabled)
         self.toggle_button.setText("DISABLE VOICE" if self.voice_enabled else "ENABLE VOICE")
+        self.listen_button.setStyleSheet(PRIMARY_GLOW_BUTTON_QSS if self.voice_enabled else "")
         self.status_label.setText("Voice: Ready (MFCC + GMM-HMM)" if self.voice_enabled else "Voice: Disabled")
 
     def _trigger_listen(self):

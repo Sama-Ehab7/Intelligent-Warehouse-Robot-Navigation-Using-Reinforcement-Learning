@@ -1,5 +1,6 @@
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QColor, QLinearGradient, QPainter, QRadialGradient
 from PySide6.QtWidgets import (
     QDialog,
     QWidget,
@@ -12,6 +13,8 @@ from PySide6.QtWidgets import (
     QStackedWidget,
 )
 
+from gui.theme import GLASS_BUTTON_QSS, GLASS_CARD_QSS, PRIMARY_GLOW_BUTTON_QSS, apply_neon_glow
+
 
 class WelcomeDialog(QDialog):
 
@@ -21,11 +24,15 @@ class WelcomeDialog(QDialog):
         self.setWindowTitle("Warehouse Navigation")
         self.setFixedSize(760, 620)
 
-        self.setStyleSheet("""
+        self.setStyleSheet(GLASS_BUTTON_QSS + """
             QDialog {
-                background-color: #151A19;
-                color: #E8E9DF;
-                font-family: Segoe UI;
+                background-color: #090616;
+                color: #F3F0FF;
+                font-family: "Segoe UI", "DejaVu Sans", sans-serif;
+            }
+
+            QWidget {
+                background: transparent;
             }
 
             QLabel {
@@ -34,68 +41,77 @@ class WelcomeDialog(QDialog):
             }
 
             QFrame#section {
-                background-color: #202725;
-                border: 1px solid #34403A;
-                border-radius: 9px;
+                background: qlineargradient(
+                    x1:0, y1:0, x2:1, y2:1,
+                    stop:0 rgba(52, 38, 96, 170),
+                    stop:0.55 rgba(24, 18, 46, 185),
+                    stop:1 rgba(15, 11, 30, 205)
+                );
+                border: 1px solid rgba(167, 139, 250, 78);
+                border-top: 1px solid rgba(221, 214, 254, 130);
+                border-radius: 14px;
             }
 
             QLabel#eyebrow {
-                color: #A0AD91;
+                color: #C4B5FD;
                 font-size: 10px;
                 font-weight: bold;
+                letter-spacing: 2px;
             }
 
             QLabel#heading {
-                color: #F0F0E7;
+                color: #FFFFFF;
                 font-size: 25px;
                 font-weight: bold;
             }
 
             QLabel#subtitle {
-                color: #89958A;
+                color: #A59AC8;
                 font-size: 11px;
             }
 
             QLabel#section_title {
-                color: #B7C8A5;
+                color: #C4B5FD;
                 font-size: 11px;
                 font-weight: bold;
+                letter-spacing: 1.2px;
             }
 
             QLabel#symbol {
-                color: #D6E6B5;
+                color: #DDD6FE;
                 font-size: 17px;
                 font-weight: bold;
                 min-width: 28px;
             }
 
             QLabel#description {
-                color: #C3CAC1;
+                color: #CBC4E3;
                 font-size: 12px;
             }
 
-            QPushButton {
-                background-color: #34403A;
-                color: #E8E9DF;
-                border: 1px solid #4A574D;
-                border-radius: 6px;
+            QPushButton#start {
+                background: qlineargradient(
+                    x1:0, y1:0, x2:1, y2:1,
+                    stop:0 #A855F7,
+                    stop:0.55 #7C3AED,
+                    stop:1 #5B21B6
+                );
+                color: #FFFFFF;
+                border: 1px solid #DDD6FE;
+                border-radius: 11px;
                 padding: 11px 22px;
                 font-size: 12px;
                 font-weight: bold;
             }
 
-            QPushButton:hover {
-                background-color: #46564A;
-            }
-
-            QPushButton#start {
-                background-color: #C3D69B;
-                color: #172019;
-                border: none;
-            }
-
             QPushButton#start:hover {
-                background-color: #D5E6B1;
+                background: qlineargradient(
+                    x1:0, y1:0, x2:1, y2:1,
+                    stop:0 #C084FC,
+                    stop:0.55 #8B5CF6,
+                    stop:1 #6D28D9
+                );
+                border: 1px solid #F5F3FF;
             }
         """)
 
@@ -126,7 +142,7 @@ class WelcomeDialog(QDialog):
         self.page_indicator = QLabel("01 / 04")
         self.page_indicator.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.page_indicator.setStyleSheet(
-            "color: #89958A; font-size: 10px; font-weight: bold;"
+            "color: #A59AC8; font-size: 10px; font-weight: bold;"
         )
         navigation.addWidget(self.page_indicator, 1)
 
@@ -137,6 +153,26 @@ class WelcomeDialog(QDialog):
         root.addLayout(navigation)
 
         self.update_navigation()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        w, h = float(self.width()), float(self.height())
+        base = QLinearGradient(0, 0, w, h)
+        base.setColorAt(0.0, QColor("#090616"))
+        base.setColorAt(1.0, QColor("#110B26"))
+        painter.fillRect(self.rect(), base)
+
+        orb = QRadialGradient(QPointF(w * 0.2, h * 0.15), max(w, h) * 0.55)
+        orb.setColorAt(0.0, QColor(139, 92, 246, 90))
+        orb.setColorAt(1.0, QColor(139, 92, 246, 0))
+        painter.fillRect(self.rect(), orb)
+
+        orb2 = QRadialGradient(QPointF(w * 0.85, h * 0.85), max(w, h) * 0.45)
+        orb2.setColorAt(0.0, QColor(168, 85, 247, 72))
+        orb2.setColorAt(1.0, QColor(168, 85, 247, 0))
+        painter.fillRect(self.rect(), orb2)
+        painter.end()
 
     # --------------------------------
     # PAGE 1: WELCOME
@@ -161,7 +197,7 @@ class WelcomeDialog(QDialog):
         line = QFrame()
         line.setFixedHeight(2)
         line.setStyleSheet(
-            "background-color: #C3D69B; border: none;"
+            "background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #A855F7, stop:0.6 #6366F1, stop:1 rgba(99,102,241,0)); border: none;"
         )
         layout.addWidget(line)
 
@@ -180,7 +216,7 @@ class WelcomeDialog(QDialog):
         )
         description.setWordWrap(True)
         description.setStyleSheet(
-            "color: #E1E5DA; font-size: 15px;"
+            "color: #EDE9FE; font-size: 15px;"
         )
 
         mission_layout.addWidget(heading)
@@ -251,7 +287,7 @@ class WelcomeDialog(QDialog):
 
             name_label = QLabel(name)
             name_label.setStyleSheet(
-                "color: #D2DDBE; font-size: 10px; font-weight: bold;"
+                "color: #DDD6FE; font-size: 10px; font-weight: bold;"
             )
 
             desc_label = QLabel(description)
@@ -322,14 +358,14 @@ class WelcomeDialog(QDialog):
             key_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             key_label.setMinimumWidth(115)
             key_label.setStyleSheet(
-                "color: #D2DDBE; font-size: 13px; font-weight: bold;"
+                "color: #C4B5FD; font-size: 13px; font-weight: bold;"
             )
 
             text_layout = QVBoxLayout()
 
             heading = QLabel(heading_text)
             heading.setStyleSheet(
-                "color: #E8E9DF; font-size: 12px; font-weight: bold;"
+                "color: #F5F3FF; font-size: 12px; font-weight: bold;"
             )
 
             detail = QLabel(description)
@@ -404,7 +440,7 @@ class WelcomeDialog(QDialog):
 
             number_label = QLabel(number)
             number_label.setStyleSheet(
-                "color: #A6BB85; font-size: 19px; font-weight: bold;"
+                "color: #A855F7; font-size: 19px; font-weight: bold;"
             )
             number_label.setFixedWidth(35)
 
@@ -412,7 +448,7 @@ class WelcomeDialog(QDialog):
 
             heading = QLabel(heading_text)
             heading.setStyleSheet(
-                "color: #E8E9DF; font-size: 11px; font-weight: bold;"
+                "color: #F5F3FF; font-size: 11px; font-weight: bold;"
             )
 
             detail = QLabel(description)
@@ -433,7 +469,7 @@ class WelcomeDialog(QDialog):
             "YOUR MISSION: REACH G. KEEP YOUR ROBOT OPERATIONAL."
         )
         final_note.setStyleSheet(
-            "color: #C3D69B; font-size: 11px; font-weight: bold;"
+            "color: #C4B5FD; font-size: 11px; font-weight: bold; letter-spacing: 1px;"
         )
         final_note.setAlignment(Qt.AlignmentFlag.AlignCenter)
 

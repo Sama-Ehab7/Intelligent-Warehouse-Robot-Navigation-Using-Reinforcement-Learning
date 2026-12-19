@@ -11,28 +11,35 @@ class MetricCard(QFrame):
 
         self.setStyleSheet("""
             QFrame {
-                background-color: #2D4032;
-                border: 1px solid #4B634A;
-                border-radius: 10px;
+                background: qlineargradient(
+                    x1:0, y1:0, x2:1, y2:1,
+                    stop:0 rgba(56, 42, 102, 165),
+                    stop:0.55 rgba(26, 20, 50, 185),
+                    stop:1 rgba(16, 12, 34, 205)
+                );
+                border: 1px solid rgba(167, 139, 250, 74);
+                border-top: 1px solid rgba(221, 214, 254, 124);
+                border-radius: 14px;
             }
         """)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 10, 12, 10)
-        layout.setSpacing(5)
+        layout.setContentsMargins(13, 10, 13, 11)
+        layout.setSpacing(4)
 
         title_label = QLabel(title.upper())
         title_label.setStyleSheet("""
-            color: #A2B09F;
-            font-size: 10px;
+            color: #A59AC8;
+            font-size: 9px;
             font-weight: bold;
+            letter-spacing: 1px;
             border: none;
             background: transparent;
         """)
 
         self.value_label = QLabel(str(value))
         self.value_label.setStyleSheet("""
-            color: #D5E4BC;
+            color: #F5F3FF;
             font-size: 21px;
             font-weight: bold;
             border: none;
@@ -61,9 +68,10 @@ class PerformancePanel(QFrame):
 
         title = QLabel("PERFORMANCE OVERVIEW")
         title.setStyleSheet("""
-            color: #B8CE9A;
-            font-size: 13px;
+            color: #C4B5FD;
+            font-size: 11px;
             font-weight: bold;
+            letter-spacing: 1.4px;
             background: transparent;
         """)
 

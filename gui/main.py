@@ -32,6 +32,15 @@ from environment.warehouse_env import WarehouseEnv
 from gui.agent_selector import AgentSelector
 from gui.components.status_panel import StatusPanel
 from gui.performance_panel import PerformancePanel
+from gui.theme import (
+    ACCENT_AMBER_BUTTON_QSS,
+    GLASS_BUTTON_QSS,
+    GLASS_CARD_QSS,
+    GLASS_COMBO_QSS,
+    PRIMARY_GLOW_BUTTON_QSS,
+    GlassBackdropWidget,
+    apply_neon_glow,
+)
 from gui.voice_controls import VoiceControls
 from gui.warehouse_view import WarehouseView
 from gui.welcome_dialog import WelcomeDialog
@@ -105,36 +114,41 @@ class WarehouseApp(QMainWindow):
             report_battery=self._report_voice_battery,
         )
 
-        self.setStyleSheet("""
-            QMainWindow { background-color: #151D18; }
-            QWidget { background-color: #151D18; color: #E8EBDD; font-family: "Segoe UI", "DejaVu Sans", sans-serif; }
-            QLabel { color: #E8EBDD; background: transparent; }
-            QFrame { border-radius: 10px; }
-            QPushButton {
-                background-color: #35483A;
-                color: #E8EBDD;
-                border: 1px solid #536B51;
-                border-radius: 7px;
-                padding: 8px 14px;
-                font-size: 12px;
-                font-weight: 600;
+        self.setStyleSheet(GLASS_BUTTON_QSS + GLASS_COMBO_QSS + """
+            QMainWindow {
+                background-color: #090616;
             }
-            QPushButton:hover { background-color: #49634A; border-color: #B8CE9A; }
-            QPushButton:pressed { background-color: #26382B; }
-            QPushButton:focus { outline: none; }
-            QComboBox {
-                background-color: #293A2E;
-                color: #E8EBDD;
-                border: 1px solid #536B51;
-                border-radius: 6px;
-                padding: 7px;
+            QWidget {
+                color: #F3F0FF;
+                font-family: "Segoe UI", "DejaVu Sans", sans-serif;
             }
-            QComboBox:hover { border-color: #B8CE9A; }
-            QComboBox QAbstractItemView {
-                background-color: #293A2E;
-                color: #E8EBDD;
-                selection-background-color: #536B51;
-                selection-color: #FFFFFF;
+            QLabel {
+                color: #EDE9FE;
+                background: transparent;
+            }
+            QScrollArea {
+                background: transparent;
+                border: none;
+            }
+            QScrollArea > QWidget > QWidget {
+                background: transparent;
+            }
+            QScrollBar:vertical {
+                background: rgba(16, 12, 34, 120);
+                width: 7px;
+                border-radius: 3px;
+                margin: 2px 0 2px 0;
+            }
+            QScrollBar::handle:vertical {
+                background: rgba(167, 139, 250, 125);
+                border-radius: 3px;
+                min-height: 24px;
+            }
+            QScrollBar::handle:vertical:hover {
+                background: rgba(196, 181, 253, 200);
+            }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+                height: 0px;
             }
         """)
 
@@ -172,27 +186,31 @@ class WarehouseApp(QMainWindow):
     # --------------------------------
 
     def build_interface(self):
-        central = QWidget()
-        central.setStyleSheet("background-color: #151D18;")
+        central = GlassBackdropWidget()
         self.setCentralWidget(central)
 
         main_layout = QVBoxLayout(central)
         main_layout.setContentsMargins(20, 16, 20, 16)
         main_layout.setSpacing(12)
 
-        # Header
-        header = QHBoxLayout()
+        # Glass top header bar
+        header_card = QFrame()
+        header_card.setStyleSheet(GLASS_CARD_QSS)
+        header = QHBoxLayout(header_card)
+        header.setContentsMargins(18, 12, 18, 12)
+        header.setSpacing(10)
+
         title_layout = QVBoxLayout()
         title_layout.setSpacing(2)
 
         eyebrow = QLabel("AUTONOMOUS SYSTEMS  /  OPERATIONS")
-        eyebrow.setStyleSheet("color: #B8CE9A; font-size: 9px; font-weight: bold; letter-spacing: 2px;")
+        eyebrow.setStyleSheet("color: #C4B5FD; font-size: 9px; font-weight: bold; letter-spacing: 2.2px;")
 
         title = QLabel("WAREHOUSE CONTROL")
-        title.setStyleSheet("color: #F0F1E5; font-size: 24px; font-weight: 800; letter-spacing: 1px;")
+        title.setStyleSheet("color: #FFFFFF; font-size: 23px; font-weight: 800; letter-spacing: 1.2px;")
 
         subtitle = QLabel("RL Navigation | Ensemble | Online | Adaptive | Hierarchical | Multi-Agent | Voice")
-        subtitle.setStyleSheet("color: #A2B09F; font-size: 11px;")
+        subtitle.setStyleSheet("color: #A59AC8; font-size: 11px;")
 
         title_layout.addWidget(eyebrow)
         title_layout.addWidget(title)
@@ -220,49 +238,28 @@ class WarehouseApp(QMainWindow):
 
         self.reset_button = QPushButton("NEW EPISODE")
         self.reset_button.setMinimumHeight(38)
-        self.reset_button.setStyleSheet("""
-            QPushButton {
-                background-color: #B8CE9A;
-                color: #1B2A1E;
-                border: none;
-                border-radius: 7px;
-                padding: 9px 16px;
-                font-weight: bold;
-            }
-            QPushButton:hover { background-color: #D0E0B5; }
-            QPushButton:pressed { background-color: #9DB783; }
-        """)
+        self.reset_button.setStyleSheet(PRIMARY_GLOW_BUTTON_QSS)
+        apply_neon_glow(self.reset_button, color=(139, 92, 246, 175), blur=24)
         self.reset_button.clicked.connect(self.reset_episode)
         header.addWidget(self.reset_button)
 
-        main_layout.addLayout(header)
-
-        separator = QFrame()
-        separator.setFixedHeight(1)
-        separator.setStyleSheet("background-color: #35483A; border: none;")
-        main_layout.addWidget(separator)
+        main_layout.addWidget(header_card)
 
         # Content area
         content = QHBoxLayout()
         content.setSpacing(14)
 
         warehouse_frame = QFrame()
-        warehouse_frame.setStyleSheet("""
-            QFrame {
-                background-color: #202D24;
-                border: 1px solid #455B45;
-                border-radius: 10px;
-            }
-        """)
+        warehouse_frame.setStyleSheet(GLASS_CARD_QSS)
         warehouse_layout = QVBoxLayout(warehouse_frame)
-        warehouse_layout.setContentsMargins(14, 12, 14, 14)
-        warehouse_layout.setSpacing(10)
+        warehouse_layout.setContentsMargins(16, 12, 16, 14)
+        warehouse_layout.setSpacing(8)
 
         map_header = QHBoxLayout()
         map_title = QLabel("FLOOR PLAN")
-        map_title.setStyleSheet("color: #E8EBDD; font-size: 13px; font-weight: bold; letter-spacing: 1px;")
+        map_title.setStyleSheet("color: #FFFFFF; font-size: 13px; font-weight: bold; letter-spacing: 1.4px;")
         self.map_subtitle = QLabel("LIVE ENVIRONMENT")
-        self.map_subtitle.setStyleSheet("color: #B8CE9A; font-size: 9px; font-weight: bold; letter-spacing: 1px;")
+        self.map_subtitle.setStyleSheet("color: #C4B5FD; font-size: 9px; font-weight: bold; letter-spacing: 1.4px;")
         map_header.addWidget(map_title)
         map_header.addStretch()
         map_header.addWidget(self.map_subtitle)
@@ -274,9 +271,10 @@ class WarehouseApp(QMainWindow):
 
         # Scrollable right sidebar
         sidebar_container = QWidget()
+        sidebar_container.setStyleSheet("background: transparent;")
         sidebar = QVBoxLayout(sidebar_container)
-        sidebar.setContentsMargins(0, 0, 4, 0)
-        sidebar.setSpacing(10)
+        sidebar.setContentsMargins(0, 0, 6, 0)
+        sidebar.setSpacing(8)
 
         self.status_panel = StatusPanel()
         sidebar.addWidget(self.status_panel)
@@ -303,38 +301,33 @@ class WarehouseApp(QMainWindow):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setMinimumWidth(380)
+        scroll.setMinimumWidth(385)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.viewport().setStyleSheet("background: transparent;")
         scroll.setWidget(sidebar_container)
         content.addWidget(scroll, 1)
 
         main_layout.addLayout(content, 1)
 
-        # Manual controls bar
+        # Manual controls frosted glass dock
         controls_frame = QFrame()
-        controls_frame.setStyleSheet("""
-            QFrame {
-                background-color: #202D24;
-                border: 1px solid #455B45;
-                border-radius: 10px;
-            }
-        """)
+        controls_frame.setStyleSheet(GLASS_CARD_QSS)
         controls_layout = QVBoxLayout(controls_frame)
-        controls_layout.setContentsMargins(14, 10, 14, 12)
+        controls_layout.setContentsMargins(16, 10, 16, 12)
         controls_layout.setSpacing(8)
 
         controls_header = QHBoxLayout()
         controls_title = QLabel("MANUAL NAVIGATION")
-        controls_title.setStyleSheet("color: #E8EBDD; font-size: 11px; font-weight: bold; letter-spacing: 1px;")
+        controls_title.setStyleSheet("color: #FFFFFF; font-size: 11px; font-weight: bold; letter-spacing: 1.4px;")
         controls_hint = QLabel("ARROW KEYS / WASD / VOICE COMMANDS")
-        controls_hint.setStyleSheet("color: #A2B09F; font-size: 9px; font-weight: bold; letter-spacing: 1px;")
+        controls_hint.setStyleSheet("color: #A59AC8; font-size: 9px; font-weight: bold; letter-spacing: 1.2px;")
         controls_header.addWidget(controls_title)
         controls_header.addStretch()
         controls_header.addWidget(controls_hint)
         controls_layout.addLayout(controls_header)
 
         buttons_layout = QHBoxLayout()
-        buttons_layout.setSpacing(8)
+        buttons_layout.setSpacing(9)
         self.add_action_button(buttons_layout, "UP", Action.UP)
         self.add_action_button(buttons_layout, "DOWN", Action.DOWN)
         self.add_action_button(buttons_layout, "LEFT", Action.LEFT)
@@ -344,17 +337,8 @@ class WarehouseApp(QMainWindow):
         recharge_button = QPushButton("RECHARGE")
         recharge_button.setMinimumHeight(38)
         recharge_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        recharge_button.setStyleSheet("""
-            QPushButton {
-                background-color: #D2B875;
-                color: #263020;
-                border: none;
-                border-radius: 7px;
-                font-weight: bold;
-            }
-            QPushButton:hover { background-color: #E4CD91; }
-            QPushButton:pressed { background-color: #BBA15E; }
-        """)
+        recharge_button.setStyleSheet(ACCENT_AMBER_BUTTON_QSS)
+        apply_neon_glow(recharge_button, color=(245, 158, 11, 130), blur=18)
         recharge_button.clicked.connect(lambda: self.perform_action(Action.RECHARGE))
         buttons_layout.addWidget(recharge_button)
         controls_layout.addLayout(buttons_layout)

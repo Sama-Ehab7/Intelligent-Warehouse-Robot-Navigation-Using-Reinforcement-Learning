@@ -10,6 +10,9 @@ from PySide6.QtWidgets import (
 )
 
 
+from gui.theme import GLASS_CARD_QSS, GLASS_COMBO_QSS
+
+
 class AgentSelector(QFrame):
 
     AGENTS = {
@@ -50,43 +53,20 @@ class AgentSelector(QFrame):
         self.on_difficulty_change = on_difficulty_change
         self.project_root = Path(__file__).resolve().parents[1]
 
-        self.setStyleSheet("""
-            QFrame {
-                background-color: #26382B;
-                border: 1px solid #455B45;
-                border-radius: 10px;
-            }
+        self.setStyleSheet(GLASS_CARD_QSS + GLASS_COMBO_QSS + """
             QLabel {
-                color: #E8EBDD;
+                color: #EDE9FE;
                 border: none;
                 background: transparent;
-            }
-            QComboBox {
-                background-color: #354A38;
-                color: #F0F1E5;
-                border: 1px solid #61785A;
-                border-radius: 6px;
-                padding: 7px;
-                font-size: 11px;
-            }
-            QComboBox:hover {
-                border-color: #B8CE9A;
-            }
-            QComboBox QAbstractItemView {
-                background-color: #26382B;
-                color: #F0F1E5;
-                border: 1px solid #61785A;
-                selection-background-color: #536B51;
-                selection-color: white;
             }
         """)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 10, 14, 10)
-        layout.setSpacing(7)
+        layout.setContentsMargins(15, 10, 15, 10)
+        layout.setSpacing(5)
 
         title = QLabel("AGENT & ENVIRONMENT MODE")
-        title.setStyleSheet("color: #B8CE9A; font-size: 11px; font-weight: bold;")
+        title.setStyleSheet("color: #C4B5FD; font-size: 11px; font-weight: bold; letter-spacing: 1.3px;")
         layout.addWidget(title)
 
         self.selector = QComboBox()
@@ -114,7 +94,7 @@ class AgentSelector(QFrame):
         layout.addWidget(self.selector)
 
         diff_label = QLabel("DIFFICULTY MODE")
-        diff_label.setStyleSheet("color: #A2B09F; font-size: 10px; font-weight: bold;")
+        diff_label.setStyleSheet("color: #A59AC8; font-size: 10px; font-weight: bold; letter-spacing: 1px;")
         layout.addWidget(diff_label)
 
         self.difficulty_selector = QComboBox()
@@ -127,7 +107,7 @@ class AgentSelector(QFrame):
             "Control the robot manually using the movement buttons or keyboard."
         )
         self.description.setWordWrap(True)
-        self.description.setStyleSheet("color: #A2B09F; font-size: 10px;")
+        self.description.setStyleSheet("color: #A59AC8; font-size: 10px;")
         layout.addWidget(self.description)
 
     def _handle_change(self, selected_agent):
