@@ -22,7 +22,7 @@ def draw_robot(painter, offset_x, offset_y, cell_size, x, y, color, label):
     )
 
     painter.setPen(QColor("#172019"))
-    font = QFont("Segoe UI", max(7, int(cell_size * 0.19)))
+    font = QFont("DejaVu Sans", max(7, int(cell_size * 0.19)))
     font.setBold(True)
     painter.setFont(font)
     painter.drawText(

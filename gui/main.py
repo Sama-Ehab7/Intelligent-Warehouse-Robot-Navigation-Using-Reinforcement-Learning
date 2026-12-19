@@ -107,7 +107,7 @@ class WarehouseApp(QMainWindow):
 
         self.setStyleSheet("""
             QMainWindow { background-color: #151D18; }
-            QWidget { background-color: #151D18; color: #E8EBDD; font-family: Segoe UI; }
+            QWidget { background-color: #151D18; color: #E8EBDD; font-family: "Segoe UI", "DejaVu Sans", sans-serif; }
             QLabel { color: #E8EBDD; background: transparent; }
             QFrame { border-radius: 10px; }
             QPushButton {
@@ -302,6 +302,7 @@ class WarehouseApp(QMainWindow):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setMinimumWidth(380)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidget(sidebar_container)
         content.addWidget(scroll, 1)
@@ -642,6 +643,15 @@ class WarehouseApp(QMainWindow):
                 prev_state, action, reward, self.state, done, info=info, training=False
             )
             self.last_decision_text = f"{h_res['subgoal']} -> {Action(action).name}"
+        # Core Ensemble: show each individual agent's suggested action + Ensemble final decision
+        elif isinstance(self.active_agent, EnsembleAgent):
+            ql_q = self.active_agent.agents["q_learning"].get_q_values(prev_state)
+            sa_q = self.active_agent.agents["sarsa"].get_q_values(prev_state)
+            es_q = self.active_agent.agents["expected_sarsa"].get_q_values(prev_state)
+            ql_a = Action(int(ql_q.argmax())).name
+            sa_a = Action(int(sa_q.argmax())).name
+            es_a = Action(int(es_q.argmax())).name
+            self.last_decision_text = f"Q:{ql_a} S:{sa_a} E:{es_a} => {Action(action).name}"
         else:
             self.last_decision_text = Action(action).name
 

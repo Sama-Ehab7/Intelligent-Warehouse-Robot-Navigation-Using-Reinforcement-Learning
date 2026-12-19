@@ -46,6 +46,7 @@ class StatusPanel(QFrame):
         self.steps = self._add_row(layout, "Steps", "--")
         self.reward = self._add_row(layout, "Last Reward", "0.00")
         self.decision = self._add_row(layout, "Decision", "--")
+        self.decision.setWordWrap(True)
         self.difficulty = self._add_row(layout, "Difficulty", "Medium")
         self.status = self._add_row(layout, "Status", "Ready")
 

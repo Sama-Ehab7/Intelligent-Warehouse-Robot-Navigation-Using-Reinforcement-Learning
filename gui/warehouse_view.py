@@ -94,7 +94,7 @@ class WarehouseView(QWidget):
         painter.drawRoundedRect(background_rect, 10, 10)
 
         # Cell font
-        font = QFont("Segoe UI", max(8, int(cell_size * 0.27)))
+        font = QFont("DejaVu Sans", max(8, int(cell_size * 0.27)))
         font.setBold(True)
 
         # Draw floor and obstacles
